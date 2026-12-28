@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr" data-region="SA">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="sa-zakat-cit — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Saudi Arabia (ZATCA) mixed-ownership Zakat 2.5% vs Corporate Income Tax 20% &amp; Article 68 Withholding Tax (5%/15%/20%) offline calculator.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="sa-zakat-cit">
-  <meta property="og:description" content="sa-zakat-cit — a simple offline counter for phones, tablets and desktops.">
-  <title>sa-zakat-cit</title>
+  <meta property="og:title" content="Saudi Zakat vs CIT &amp; WHT">
+  <meta property="og:description" content="Calculate Saudi ZATCA Zakat (2.5%), Foreign CIT (20%), and Withholding Tax (5%/15%/20%) locally and offline.">
+  <title>Saudi Zakat vs CIT &amp; WHT</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,28 +26,345 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong dir="ltr">sa-zakat-cit</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v18M5 8h14M6 8l-2.5 5a3 3 0 0 0 5 0L6 8Zm12 0-2.5 5a3 3 0 0 0 5 0L18 8ZM8 21h8"/>
+          </svg>
+          <strong data-text="appTitle">Saudi Zakat vs CIT &amp; WHT</strong>
+          <span class="region-pill" dir="ltr">SA</span>
+          <small class="meta-ver" dir="ltr"><span id="version"></span> · Beta by TaiOne</small>
+        </div>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Tax Rules" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewBanner" class="review-banner" role="status" hidden>
+      <svg class="warn-ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3 2.5 20h19L12 3Zm0 7v4.5m0 3h.01"/>
+      </svg>
+      <span data-text="lawReviewWarn">Tax year 2025–2026 rates shown (review due 2027-01-01). Verify against the latest ZATCA official regulations.</span>
+    </div>
+
+    <div class="mode-bar" role="tablist" aria-label="Tax calculation mode">
+      <button id="modeZakatCit" type="button" class="mode-tab" role="tab" aria-selected="true" data-text="modeZakatCit">Zakat 2.5% vs CIT 20%</button>
+      <button id="modeWht" type="button" class="mode-tab" role="tab" aria-selected="false" data-text="modeWht">Withholding Tax (5/15/20%)</button>
+    </div>
+
+    <div id="mobileResultStrip" class="mobile-strip" aria-live="polite">
+      <span id="mSummaryLabel" class="strip-label">Combined Zakat + CIT Due</span>
+      <div class="strip-nums">
+        <strong id="mSummaryVal" class="tabular" dir="ltr">0.00 SAR</strong>
+        <span id="mSummaryRate" class="strip-rate tabular" dir="ltr">0.0%</span>
+      </div>
+    </div>
+
+    <nav id="mobileTabs" class="mobile-tabs" role="tablist" aria-label="Mobile views">
+      <button id="mTabInputs" type="button" class="m-tab is-active" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="mobileTabInputs">Inputs</button>
+      <button id="mTabSummary" type="button" class="m-tab" role="tab" aria-selected="false" aria-controls="panelSummary" data-text="mobileTabSummary">Breakdown &amp; Export</button>
+    </nav>
+
+    <div class="print-header" aria-hidden="true">
+      <strong data-text="printTitle">Saudi Arabia (SA) · ZATCA Tax &amp; Zakat Working Paper</strong>
+      <span data-text="printAuthority">Reference: ZATCA Implementing Regulations (2025–2026) · 100% Local Estimate</span>
+    </div>
+
+    <div class="workspace">
+      <section id="panelInputs" class="panel is-active" aria-labelledby="mTabInputs">
+        <div id="zakatInputsGroup" class="card">
+          <div class="field-group">
+            <div class="field-head">
+              <label for="saudiPctInput" class="label" data-text="ownershipTitle">Ownership Split (Saudi / GCC vs Foreign)</label>
+              <span class="region-note" data-text="regionTag">Saudi Arabia · ZATCA</span>
+            </div>
+
+            <div class="preset-row zakat-presets" role="group" aria-label="Ownership presets">
+              <button type="button" class="chip-btn" data-saudi-pct="100" data-text="presetAllSaudi">100% SA/GCC</button>
+              <button type="button" class="chip-btn" data-saudi-pct="75" data-text="preset7525">75 / 25</button>
+              <button type="button" class="chip-btn" data-saudi-pct="60" data-text="preset6040">60 / 40</button>
+              <button type="button" class="chip-btn" data-saudi-pct="50" data-text="preset5050">50 / 50</button>
+              <button type="button" class="chip-btn" data-saudi-pct="0" data-text="presetAllForeign">100% Foreign</button>
+            </div>
+
+            <div class="split-control">
+              <input id="saudiPctRange" type="range" min="0" max="100" step="1" value="60" aria-label="Saudi and GCC ownership percentage">
+              <div class="pct-box">
+                <input id="saudiPctInput" type="text" inputmode="decimal" size="1" dir="ltr" value="60" aria-label="Saudi ownership percent">
+                <span class="unit" dir="ltr">%</span>
+              </div>
+            </div>
+
+            <div class="split-track" aria-hidden="true">
+              <div id="splitBarSaudi" class="split-saudi"></div>
+              <div id="splitBarForeign" class="split-foreign"></div>
+            </div>
+
+            <div class="split-labels tabular">
+              <span><span data-text="saudiShareLabel">Saudi / GCC share</span>: <strong id="saudiPctLabel" dir="ltr">60%</strong></span>
+              <span><span data-text="foreignShareLabel">Non-Saudi (CIT) share</span>: <strong id="foreignPctLabel" dir="ltr">40%</strong></span>
+            </div>
+          </div>
+
+          <div class="two-fields">
+            <div class="field-group">
+              <label for="netProfitInput" class="label" data-text="netProfitLabel">Adjusted Taxable Net Profit (SAR)</label>
+              <div class="input-box">
+                <input id="netProfitInput" type="text" inputmode="decimal" size="1" dir="ltr" value="1200000">
+                <span class="unit" dir="ltr">SAR</span>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="zakatBaseInput" class="label" data-text="zakatBaseLabel">Zakat Base (SAR)</label>
+              <div class="input-box">
+                <input id="zakatBaseInput" type="text" inputmode="decimal" size="1" dir="ltr" value="2500000">
+                <span class="unit" dir="ltr">SAR</span>
+              </div>
+            </div>
+          </div>
+
+          <details id="baseBuilderDetails" class="sub-details">
+            <summary data-text="baseBuilderSummary">Zakat Base Builder, Fiscal Year &amp; Exceptions</summary>
+            <div class="details-body">
+              <div class="field-group">
+                <span class="label" data-text="calendarBasisLabel">Fiscal year basis</span>
+                <div class="seg-row" role="group">
+                  <button type="button" class="seg-btn" data-cal="hijri" aria-pressed="true" data-text="calHijri">Hijri (354d · 2.50%)</button>
+                  <button type="button" class="seg-btn" data-cal="gregorian" aria-pressed="false" data-text="calGregorian">Gregorian (365d · 2.58%)</button>
+                  <button type="button" class="seg-btn" data-cal="custom" aria-pressed="false" data-text="calCustom">Custom UTC Dates</button>
+                </div>
+              </div>
+
+              <div id="customDatesRow" class="two-fields" hidden>
+                <div class="field-group">
+                  <label for="periodStartInput" class="label" data-text="periodStartLabel">Period start</label>
+                  <input id="periodStartInput" type="date" size="1" dir="ltr" value="2025-01-01">
+                </div>
+                <div class="field-group">
+                  <label for="periodEndInput" class="label" data-text="periodEndLabel">Period end</label>
+                  <input id="periodEndInput" type="date" size="1" dir="ltr" value="2025-12-31">
+                </div>
+                <p id="periodDaysMeta" class="muted tabular"></p>
+              </div>
+
+              <div class="builder-grid">
+                <div class="field-group">
+                  <label for="builderEquityInput" class="label" data-text="builderEquityLabel">Equity &amp; Reserves (+)</label>
+                  <div class="input-box">
+                    <input id="builderEquityInput" type="text" inputmode="decimal" size="1" dir="ltr" value="2200000">
+                    <span class="unit" dir="ltr">SAR</span>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="builderDebtInput" class="label" data-text="builderDebtLabel">Eligible LT Debt (+)</label>
+                  <div class="input-box">
+                    <input id="builderDebtInput" type="text" inputmode="decimal" size="1" dir="ltr" value="800000">
+                    <span class="unit" dir="ltr">SAR</span>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="builderFixedInput" class="label" data-text="builderFixedLabel">Net Fixed Assets (−)</label>
+                  <div class="input-box">
+                    <input id="builderFixedInput" type="text" inputmode="decimal" size="1" dir="ltr" value="500000">
+                    <span class="unit" dir="ltr">SAR</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="builder-actions">
+                <button id="applyBaseBtn" type="button" class="btn-secondary" data-text="applyBuiltBase">Apply built base</button>
+                <span id="builderFloorHint" class="muted" hidden data-text="floorNote">ZATCA minimum floor applied (adjusted net profit).</span>
+              </div>
+
+              <button id="rhqExemptBtn" type="button" class="toggle-btn" aria-pressed="false">
+                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+                <span data-text="rhqExemptLabel">Apply RHQ 0% CIT Incentive (MISA 30-year)</span>
+              </button>
+            </div>
+          </details>
+        </div>
+
+        <div id="whtInputsGroup" class="card" hidden>
+          <div class="field-group">
+            <span class="label" data-text="whtDirLabel">Calculation direction</span>
+            <div class="dir-row" role="group">
+              <button type="button" class="dir-btn" data-wht-dir="gross" aria-pressed="true" data-text="whtDirGross">Gross Contract → Deduct WHT</button>
+              <button type="button" class="dir-btn" data-wht-dir="net" aria-pressed="false" data-text="whtDirNet">Net Target → Gross-up</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="whtAmountInput" class="label" data-text="whtAmountLabel">Payment Amount (SAR)</label>
+            <div class="input-box">
+              <input id="whtAmountInput" type="text" inputmode="decimal" size="1" dir="ltr" value="100000">
+              <span class="unit" dir="ltr">SAR</span>
+            </div>
+            <div class="preset-row" role="group" aria-label="WHT quick amounts">
+              <button type="button" class="chip-btn" data-wht-preset="10000" dir="ltr">10k</button>
+              <button type="button" class="chip-btn" data-wht-preset="50000" dir="ltr">50k</button>
+              <button type="button" class="chip-btn" data-wht-preset="100000" dir="ltr">100k</button>
+              <button type="button" class="chip-btn" data-wht-preset="500000" dir="ltr">500k</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="whtCategorySelect" class="label" data-text="whtCategoryLabel">Non-Resident Payment Type (Art. 68)</label>
+            <select id="whtCategorySelect">
+              <option value="consulting" data-text="catConsulting">5% · Technical &amp; Consulting</option>
+              <option value="rent" data-text="catRent">5% · Rent</option>
+              <option value="dividends" data-text="catDividends">5% · Dividends / Loan / Insurance</option>
+              <option value="freight" data-text="catFreight">5% · Air &amp; Maritime Freight</option>
+              <option value="royalties" data-text="catRoyalties">15% · Royalties / IP</option>
+              <option value="headOffice" data-text="catHeadOffice">15% · Head Office / Related Party</option>
+              <option value="misc" data-text="catMisc">15% · Other General Services</option>
+              <option value="management" data-text="catManagement">20% · Management Fees</option>
+            </select>
+          </div>
+
+          <div class="two-fields">
+            <div class="field-group">
+              <label for="whtPaymentDateInput" class="label" data-text="whtDateLabel">Payment date (ZATCA deadline)</label>
+              <input id="whtPaymentDateInput" type="date" size="1" dir="ltr" value="2026-03-15">
+            </div>
+            <div class="field-group">
+              <span class="label" data-text="whtDeadlineLabel">Filing due (10th of next month)</span>
+              <div class="deadline-box tabular" dir="ltr" id="whtDeadlineValue">2026-04-10</div>
+            </div>
+          </div>
+
+          <details id="whtTreatyDetails" class="sub-details">
+            <summary data-text="whtTreatySummary">Double Taxation Treaty Override</summary>
+            <div class="details-body">
+              <button id="whtTreatyToggleBtn" type="button" class="toggle-btn" aria-pressed="false">
+                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+                <span data-text="whtTreatyToggle">Apply reduced treaty rate (Form Q/7B)</span>
+              </button>
+              <div class="field-group">
+                <label for="whtTreatyRateSelect" class="label" data-text="whtTreatyRateLabel">Treaty WHT rate</label>
+                <select id="whtTreatyRateSelect">
+                  <option value="0" dir="ltr">0%</option>
+                  <option value="5" dir="ltr">5%</option>
+                  <option value="7" dir="ltr">7%</option>
+                  <option value="10" dir="ltr">10%</option>
+                </select>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section id="panelSummary" class="panel" aria-labelledby="mTabSummary">
+        <div class="card result-card" aria-live="polite">
+          <div class="hero-head">
+            <span id="heroLabel" class="label" data-text="heroZakatCitLabel">Combined Zakat + CIT Due</span>
+            <span id="effectiveBadge" class="status-pill tabular">11.13%</span>
+          </div>
+          <output id="heroOutput" class="tabular" dir="ltr">133,500.00 SAR</output>
+          <p id="heroSub" class="sub-metric tabular"></p>
+
+          <div id="zakatBreakdownGrid" class="breakdown-grid">
+            <div class="bd-cell">
+              <span data-text="bdZakatBaseLabel">Saudi/GCC Zakat Base</span>
+              <strong id="bdSaudiBaseVal" class="tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span><span data-text="bdZakatDueLabel">Zakat Due</span> <small id="bdZakatRateSub" class="tabular" dir="ltr">(2.50%)</small></span>
+              <strong id="bdZakatDueVal" class="tabular accent-text" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="bdCitProfitLabel">Foreign Taxable Profit</span>
+              <strong id="bdForeignProfitVal" class="tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span><span data-text="bdCitDueLabel">CIT Due</span> <small id="bdCitRateSub" class="tabular" dir="ltr">(20%)</small></span>
+              <strong id="bdCitDueVal" class="tabular accent-text" dir="ltr">0.00 SAR</strong>
+            </div>
+          </div>
+
+          <div id="whtBreakdownGrid" class="breakdown-grid" hidden>
+            <div class="bd-cell">
+              <span data-text="bdGrossLabel">Gross Contract</span>
+              <strong id="bdWhtGrossVal" class="tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="bdWhtLabel">WHT Withheld</span>
+              <strong id="bdWhtDueVal" class="tabular accent-text" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="bdNetLabel">Net Paid to Supplier</span>
+              <strong id="bdWhtNetVal" class="tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="bdDeadlineLabel">ZATCA Due Date</span>
+              <strong id="bdWhtDeadlineVal" class="tabular" dir="ltr">2026-04-10</strong>
+            </div>
+          </div>
+
+          <div id="compareCard" class="compare-box">
+            <h2 class="compare-title" data-text="compareTitle">100% Ownership Comparison (Same Base &amp; Profit)</h2>
+            <div class="cmp-row">
+              <span class="cmp-label" data-text="compareFullSaudi">If 100% Saudi/GCC (Zakat)</span>
+              <div class="cmp-track"><div id="cmpSaudiBar" class="cmp-fill is-zakat"></div></div>
+              <strong id="cmpSaudiVal" class="cmp-val tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="cmp-row">
+              <span class="cmp-label" data-text="compareCurrent">Current Ownership Mix</span>
+              <div class="cmp-track"><div id="cmpMixBar" class="cmp-fill is-mix"></div></div>
+              <strong id="cmpMixVal" class="cmp-val tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="cmp-row">
+              <span class="cmp-label" data-text="compareFullForeign">If 100% Foreign (CIT)</span>
+              <div class="cmp-track"><div id="cmpForeignBar" class="cmp-fill is-cit"></div></div>
+              <strong id="cmpForeignVal" class="cmp-val tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="shareBtn" type="button" class="btn-primary" data-role="share">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+              <span data-text="shareResult">Share summary</span>
+            </button>
+            <button id="copySummaryBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copySummary">Copy breakdown</span>
+            </button>
+            <button id="exportCsvBtn" type="button" class="btn-secondary" data-text="exportCsv">CSV</button>
+            <button id="printBtn" type="button" class="btn-secondary" data-text="printSheet">Print A4</button>
+          </div>
+
+          <div class="utility-row">
+            <button id="loadSampleBtn" type="button" class="btn-ghost" data-text="loadSample">Load sample</button>
+            <button id="resetBtn" type="button" class="btn-ghost-danger" data-text="reset">Reset</button>
+          </div>
+
+          <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        </div>
+      </section>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
     <div class="lang-row">
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Saudi Arabia (ZATCA) 2025–2026 Legal Basis</h3>
+      <p data-text="rulesBody1"></p>
+      <p data-text="rulesBody2"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -77,6 +395,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

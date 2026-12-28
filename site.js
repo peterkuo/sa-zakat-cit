@@ -1,8 +1,8 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Calculator state is auto-saved per input; safe to reload on explicit user update.
 function canApplyUpdate() {
-  return count === 0;
+  return typeof count === 'number' ? count === 0 : true;
 }
 
 const fromWebApps = (typeof window !== 'undefined' && window.__fromWebApps === true) ||

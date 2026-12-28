@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,106 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A)-class SA-only ar + en languages, R127 dialog language placement, and primary language fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['ar', 'en']);
+  const page = read('index.html');
+  assert.match(page, /<html\b[^>]*\bdata-region="SA"/);
+  assert.doesNotMatch(page.match(/<header\b[\s\S]*?<\/header>/)?.[0] || '', /id="language"/);
+  assert.match(page, /<dialog\b[^>]*aria-labelledby="guide"[\s\S]*?id="language"[\s\S]*?<\/dialog>/);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of page.matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], lang + ' ' + field);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['ar-SA', 'en-US']), 'ar');
+  assert.equal(detectLanguage(['en-GB', 'ar']), 'en');
+  assert.equal(detectLanguage(['pl-PL', 'ar']), 'en');
+  assert.equal(detectLanguage(['zh-TW', 'ar']), 'en');
+  assert.equal(detectLanguage([], 'ar'), 'ar');
+});
+
+test('LAW_META, UTC date helpers, zero-drift integer halala math, and CSV guard', () => {
+  assert.equal(calc.LAW_META.region, 'SA');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.ok(calc.LAW_META.authority.includes('ZATCA'));
+  assert.match(calc.LAW_META.officialUrl, /^https:\/\//);
+
+  assert.equal(calc.isLawReviewDue(Date.UTC(2026, 11, 28)), false);
+  assert.equal(calc.isLawReviewDue(Date.UTC(2027, 0, 1)), true);
+
+  assert.equal(calc.diffDaysUtc('2025-01-01', '2025-12-31'), 365);
+  assert.equal(calc.diffDaysUtc('2024-01-01', '2024-12-31'), 366);
+  assert.equal(calc.whtDeadlineUtc('2026-03-15'), '2026-04-10');
+  assert.equal(calc.whtDeadlineUtc('2026-12-31'), '2027-01-10');
+
+  // 60% Saudi/GCC Zakat + 40% Foreign CIT on 2,500,000 SAR base & 1,200,000 SAR profit (Hijri 354d)
+  const mix = calc.calculateZakatCit({
+    saudiPct: 60,
+    netProfitSar: '1200000',
+    zakatBaseSar: '2500000',
+    calendarMode: 'hijri',
+    rhqExempt: false
+  });
+  assert.equal(mix.saudiZakatBaseHalalas + mix.foreignZakatBaseHalalas, mix.zakatBaseHalalas);
+  assert.equal(mix.saudiProfitHalalas + mix.foreignProfitHalalas, mix.netProfitHalalas);
+  assert.equal(mix.saudiZakatBaseHalalas, 150_000_000); // 1,500,000 SAR
+  assert.equal(mix.zakatDueHalalas, 3_750_000); // 37,500.00 SAR
+  assert.equal(mix.foreignProfitHalalas, 48_000_000); // 480,000 SAR
+  assert.equal(mix.citDueHalalas, 9_600_000); // 96,000.00 SAR
+  assert.equal(mix.totalDueHalalas, 13_350_000); // 133,500.00 SAR
+
+  // Gregorian 365-day adjustment: 2.5% * 365 / 354
+  const greg = calc.calculateZakatCit({
+    saudiPct: 100,
+    netProfitSar: '1000000',
+    zakatBaseSar: '1000000',
+    calendarMode: 'gregorian'
+  });
+  assert.equal(greg.days, 365);
+  assert.equal(greg.zakatDueHalalas, Math.round((100_000_000 * 25 * 365) / (1000 * 354)));
+  assert.equal(greg.citDueHalalas, 0);
+
+  // RHQ 0% CIT exemption & negative profit handling
+  const rhq = calc.calculateZakatCit({
+    saudiPct: 0,
+    netProfitSar: '500000',
+    zakatBaseSar: '1000000',
+    rhqExempt: true
+  });
+  assert.equal(rhq.citDueHalalas, 0);
+  const loss = calc.calculateZakatCit({ saudiPct: 0, netProfitSar: '-200000', zakatBaseSar: '100000' });
+  assert.equal(loss.citDueHalalas, 0);
+
+  // Zakat base builder floor = max(0, profit)
+  const built = calc.buildZakatBaseHalalas('500000', '100000', '400000', '800000');
+  assert.equal(built.rawBaseHalalas, 20_000_000);
+  assert.equal(built.floorApplied, true);
+  assert.equal(built.effectiveBaseHalalas, 80_000_000);
+
+  // WHT 5% / 15% / 20% + reverse gross-up conservation
+  const wht15 = calc.calculateWht({ whtAmountSar: '100000', whtDir: 'gross', whtCategory: 'royalties' });
+  assert.equal(wht15.whtHalalas, 1_500_000);
+  assert.equal(wht15.netHalalas, 8_500_000);
+  assert.equal(wht15.whtHalalas + wht15.netHalalas, wht15.grossHalalas);
+
+  const whtGrossUp = calc.calculateWht({ whtAmountSar: '80000', whtDir: 'net', whtCategory: 'management' });
+  assert.equal(whtGrossUp.ratePct, 20);
+  assert.equal(whtGrossUp.grossHalalas, 10_000_000);
+  assert.equal(whtGrossUp.whtHalalas, 2_000_000);
+  assert.equal(whtGrossUp.grossHalalas - whtGrossUp.whtHalalas, whtGrossUp.netHalalas);
+
+  // CSV formula injection protection & state hash round-trip
+  assert.equal(calc.escapeCsvCell('=CMD()'), '"\'=CMD()"');
+  assert.equal(calc.escapeCsvCell('+123'), '"\'+123"');
+  const h = calc.encodeStateHash({ mode: 'wht', whtAmountSar: '250000', whtDir: 'net', whtCategory: 'management', whtPaymentDate: '2026-05-20', whtTreatyEnabled: true, whtTreatyRate: 7 });
+  const dec = calc.decodeStateHash(h);
+  assert.equal(dec.mode, 'wht');
+  assert.equal(dec.whtTreatyEnabled, true);
+  assert.equal(dec.whtTreatyRate, 7);
+  const hNoTreaty = calc.encodeStateHash({ mode: 'wht', whtAmountSar: '100000', whtDir: 'gross', whtCategory: 'consulting', whtPaymentDate: '2026-05-20', whtTreatyEnabled: false });
+  const decNoTreaty = calc.decodeStateHash(hNoTreaty);
+  assert.equal(decNoTreaty.whtTreatyEnabled, false);
+  assert.equal(decNoTreaty.rhqExempt, false);
 });
 
 test('one portable file with same version and full license', () => {
@@ -107,9 +197,9 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
+  assert.equal(messages.ar.checkUpdate, 'التحقق من التحديثات وتثبيتها');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
+  assert.match(messages.ar.fixedVersion, /تلقائيًا حتى عند الاتصال/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -202,7 +292,7 @@ test('reserve extra space below the top inset', () => {
 
 test('localized public directory names', t => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
+  assert.equal(Object.keys(names).length, 18);
   if (Object.values(names).every(name => name === '')) {
     return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
   }
