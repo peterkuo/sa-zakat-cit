@@ -46,3 +46,11 @@
 - `id`: Kalkulator luring Zakat (2,5%), Pajak Korporasi asing (20%), dan Pajak Potong (5%/15%/20%) sesuai aturan ZATCA Arab Saudi.
 - `vi`: Công cụ tính ngoại tuyến Zakat (2,5%), thuế TNDN vốn ngoại (20%) và thuế nhà thầu (5/15/20%) theo quy định ZATCA Ả Rập Xê Út.
 - `th`: เครื่องมือคำนวณออฟไลน์สำหรับซะกาต (2.5%), ภาษีเงินได้นิติบุคคลต่างชาติ (20%) และภาษีหัก ณ ที่จ่าย (5/15/20%) ตามกฎ ZATCA ซาอุดีอาระเบีย
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-28T03:36:20.727Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/sa-zakat-cit（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/sa-zakat-cit/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs sa-zakat-cit --sync --queue` 投遞至 `webApps` 待合批收錄。
