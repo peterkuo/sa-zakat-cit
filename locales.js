@@ -120,7 +120,8 @@ const messages = {
     "regionHeading": "Applicable Region & Disclaimer",
     "regionNotice": "Strictly applicable to Saudi Arabia (ZATCA) tax & Zakat regulations (2025–2026). All figures are computed locally in integer halalas for estimation reference only and do not constitute formal tax, accounting, or legal advice.",
     "printTitle": "Saudi Arabia (SA) · ZATCA Tax & Zakat Working Paper",
-    "printAuthority": "Reference: ZATCA Implementing Regulations (2025–2026) · 100% Local Estimate"
+    "printAuthority": "Reference: ZATCA Implementing Regulations (2025–2026) · 100% Local Estimate",
+    "shareApp": "Share this app"
   },
   "ar": {
     "name": "العربية",
@@ -241,7 +242,8 @@ const messages = {
     "regionHeading": "النطاق الجغرافي وإخلاء المسؤولية",
     "regionNotice": "مخصص لأنظمة الزكاة وضريبة الدخل والاستقطاع في المملكة العربية السعودية (هيئة الزكاة والضريبة والجمارك 2025–2026). تُجرى الحسابات محليًا بالهللات الصحيحة للاستدلال فقط ولا تُغني عن المستشار الضريبي المرخص.",
     "printTitle": "المملكة العربية السعودية (SA) · ورقة عمل الزكاة وضريبة الدخل والاستقطاع",
-    "printAuthority": "المرجع: لوائح هيئة الزكاة والضريبة والجمارك (2025–2026) · تقدير محلي"
+    "printAuthority": "المرجع: لوائح هيئة الزكاة والضريبة والجمارك (2025–2026) · تقدير محلي",
+    "shareApp": "شارك هذا التطبيق"
   }
 };
 
