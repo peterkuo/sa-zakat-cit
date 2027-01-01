@@ -1,0 +1,2358 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-region="SA">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Saudi Arabia (ZATCA) mixed-ownership Zakat 2.5% vs Corporate Income Tax 20% &amp; Article 68 Withholding Tax (5%/15%/20%) offline calculator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Saudi Zakat vs CIT &amp; WHT">
+  <meta property="og:description" content="Calculate Saudi ZATCA Zakat (2.5%), Foreign CIT (20%), and Withholding Tax (5%/15%/20%) locally and offline.">
+  <title>Saudi Zakat vs CIT &amp; WHT</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #1e2923;
+  --muted: #54625a;
+  --accent: #1d5c3b;
+  --accent-soft: #e6efe9;
+  --cit: #2e4b6b;
+  --cit-soft: #e8eef4;
+  --warn: #8a560e;
+  --warn-soft: #fbf2de;
+  --danger: #8e2d2d;
+  --line: #dfddd2;
+  --soft: #eae7dc;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 32px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(28px, 4.5svh, 52px); }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+#update[hidden] { display: none; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 70rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  stroke: var(--accent);
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.title-row strong {
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.region-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid #c9dcd0;
+  flex: 0 0 auto;
+}
+
+.meta-ver {
+  font-size: 0.8rem;
+  color: var(--muted);
+  user-select: text;
+  -webkit-user-select: text;
+  white-space: nowrap;
+}
+
+#help {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+button, select, input[type="text"], input[type="date"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 11px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+input[type="text"], input[type="date"], select {
+  cursor: text;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  width: 100%;
+  min-width: 0;
+}
+
+select { cursor: pointer; }
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+.review-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--warn-soft);
+  border: 1px solid #e7d19f;
+  color: var(--warn);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.warn-ico {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mode-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mode-tab {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 8px 12px;
+  line-height: 1.25;
+}
+
+.mode-tab[aria-selected="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.mobile-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.strip-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 600;
+  min-width: 0;
+}
+
+.strip-nums {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.strip-nums strong { font-size: 1.04rem; color: var(--ink); }
+.strip-rate {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.mobile-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.m-tab {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.m-tab.is-active {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.panel { min-width: 0; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.field-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.region-note {
+  font-size: 0.74rem;
+  color: var(--muted);
+  background: var(--soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 8px 9px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+@media (max-width: 599px) {
+  .zakat-presets .chip-btn {
+    flex: 1 1 calc(33.333% - 6px);
+  }
+}
+
+.chip-btn.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.split-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#saudiPctRange {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.pct-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 5.4rem;
+  flex: 0 0 auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding-inline: 8px;
+  min-height: 44px;
+}
+
+.pct-box input {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  min-height: 36px;
+  min-width: 0;
+  width: 0;
+  flex: 1 1 0%;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.input-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding-inline: 11px;
+  min-height: 44px;
+}
+
+.input-box input {
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  min-height: 40px;
+  width: 0;
+  flex: 1 1 0%;
+  min-width: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.input-box:focus-within, .pct-box:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.unit {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+
+.split-track {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--soft);
+}
+
+.split-saudi { background: var(--accent); transition: width 0.15s ease; }
+.split-foreign { background: var(--cit); transition: width 0.15s ease; }
+
+.split-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.two-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.sub-details {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.sub-details summary {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.details-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.seg-row, .dir-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 6px;
+}
+
+.seg-btn, .dir-btn {
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  min-height: 44px;
+  padding: 6px 8px;
+  line-height: 1.25;
+}
+
+.seg-btn[aria-pressed="true"], .dir-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.builder-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.builder-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.84rem;
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.toggle-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.check-ico {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.check-ico .tick { opacity: 0; }
+.toggle-btn[aria-pressed="true"] .check-ico .tick { opacity: 1; }
+
+.deadline-box {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding-inline: 11px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.muted {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+#heroOutput {
+  display: block;
+  font-size: clamp(1.85rem, 4.5vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.12;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sub-metric {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 9px 11px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  min-width: 0;
+}
+
+.bd-cell span {
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.bd-cell strong {
+  font-size: 0.96rem;
+  overflow-wrap: anywhere;
+}
+
+.accent-text { color: var(--accent); }
+
+.compare-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+
+.compare-title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cmp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(40px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.cmp-label { color: var(--ink); min-width: 0; }
+.cmp-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.cmp-fill { height: 100%; border-radius: 999px; transition: width 0.15s ease; }
+.cmp-fill.is-zakat { background: var(--accent); }
+.cmp-fill.is-mix { background: #5a734a; }
+.cmp-fill.is-cit { background: var(--cit); }
+.cmp-val { font-size: 0.8rem; white-space: nowrap; }
+
+.action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.utility-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.btn-primary, .btn-secondary, .btn-ghost, .btn-ghost-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-secondary {
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.btn-ghost-danger {
+  background: transparent;
+  border: 1px solid #e4c9c9;
+  color: var(--danger);
+}
+
+.btn-ico {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* Mobile 2-tab switching */
+@media (max-width: 899px) {
+  .panel:not(.is-active) { display: none; }
+}
+
+/* Desktop 2-column layout (1280x800 single-screen) */
+@media (min-width: 900px) {
+  .mobile-strip, .mobile-tabs { display: none; }
+  .workspace {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    gap: 16px;
+  }
+  .two-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .builder-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #panelSummary {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+  }
+  .action-row { grid-template-columns: 1.2fr 1.4fr 0.65fr 0.85fr; }
+}
+
+/* Help dialog & shared template widgets */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+h2 { margin: 0; font-size: 1.15rem; }
+h3 { margin: 1rem 0 0.25rem; font-size: 0.96rem; }
+p { margin-top: 0.25rem; }
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 0.85rem;
+}
+.lang-row label { font-weight: 600; flex: 0 0 auto; }
+.lang-row #language {
+  flex: 1 1 auto;
+  min-width: min(7.4rem, 100%);
+  max-width: 100%;
+  background: var(--soft);
+  border: 0;
+}
+
+.help-section {
+  margin-top: 0.85rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; }
+footer { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1rem; font-size: 0.9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); margin-top: 0.85rem; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  display: none;
+  position: fixed;
+  inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: auto;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { display: inline-flex; opacity: 1; }
+#undoBtn {
+  min-height: 32px;
+  min-width: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.print-header { display: none; }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  :root { --bg: #fff; --surface: #fff; --top-gap: 0px; }
+  body { padding: 0; background: #fff; }
+  .topbar, .mode-bar, .mobile-strip, .mobile-tabs, .action-row, .utility-row, .preset-row, dialog, #toast { display: none !important; }
+  .print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid #1d5c3b;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .workspace { grid-template-columns: 1fr; gap: 12px; }
+  .panel { display: block !important; position: static !important; max-height: none !important; overflow: visible !important; }
+  .card { border-color: #bbb; break-inside: avoid; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v18M5 8h14M6 8l-2.5 5a3 3 0 0 0 5 0L6 8Zm12 0-2.5 5a3 3 0 0 0 5 0L18 8ZM8 21h8"/>
+          </svg>
+          <strong data-text="appTitle">Saudi Zakat vs CIT &amp; WHT</strong>
+          <span class="region-pill" dir="ltr">SA</span>
+          <small class="meta-ver" dir="ltr"><span id="version"></span> · Beta by TaiOne</small>
+        </div>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Tax Rules" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewBanner" class="review-banner" role="status" hidden>
+      <svg class="warn-ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3 2.5 20h19L12 3Zm0 7v4.5m0 3h.01"/>
+      </svg>
+      <span data-text="lawReviewWarn">Tax year 2025–2026 rates shown (review due 2027-01-01). Verify against the latest ZATCA official regulations.</span>
+    </div>
+
+    <div class="mode-bar" role="tablist" aria-label="Tax calculation mode">
+      <button id="modeZakatCit" type="button" class="mode-tab" role="tab" aria-selected="true" data-text="modeZakatCit">Zakat 2.5% vs CIT 20%</button>
+      <button id="modeWht" type="button" class="mode-tab" role="tab" aria-selected="false" data-text="modeWht">Withholding Tax (5/15/20%)</button>
+    </div>
+
+    <div id="mobileResultStrip" class="mobile-strip" aria-live="polite">
+      <span id="mSummaryLabel" class="strip-label">Combined Zakat + CIT Due</span>
+      <div class="strip-nums">
+        <strong id="mSummaryVal" class="tabular" dir="ltr">0.00 SAR</strong>
+        <span id="mSummaryRate" class="strip-rate tabular" dir="ltr">0.0%</span>
+      </div>
+    </div>
+
+    <nav id="mobileTabs" class="mobile-tabs" role="tablist" aria-label="Mobile views">
+      <button id="mTabInputs" type="button" class="m-tab is-active" role="tab" aria-selected="true" aria-controls="panelInputs" data-text="mobileTabInputs">Inputs</button>
+      <button id="mTabSummary" type="button" class="m-tab" role="tab" aria-selected="false" aria-controls="panelSummary" data-text="mobileTabSummary">Breakdown &amp; Export</button>
+    </nav>
+
+    <div class="print-header" aria-hidden="true">
+      <strong data-text="printTitle">Saudi Arabia (SA) · ZATCA Tax &amp; Zakat Working Paper</strong>
+      <span data-text="printAuthority">Reference: ZATCA Implementing Regulations (2025–2026) · 100% Local Estimate</span>
+    </div>
+
+    <div class="workspace">
+      <section id="panelInputs" class="panel is-active" aria-labelledby="mTabInputs">
+        <div id="zakatInputsGroup" class="card">
+          <div class="field-group">
+            <div class="field-head">
+              <label for="saudiPctInput" class="label" data-text="ownershipTitle">Ownership Split (Saudi / GCC vs Foreign)</label>
+              <span class="region-note" data-text="regionTag">Saudi Arabia · ZATCA</span>
+            </div>
+
+            <div class="preset-row zakat-presets" role="group" aria-label="Ownership presets">
+              <button type="button" class="chip-btn" data-saudi-pct="100" data-text="presetAllSaudi">100% SA/GCC</button>
+              <button type="button" class="chip-btn" data-saudi-pct="75" data-text="preset7525">75 / 25</button>
+              <button type="button" class="chip-btn" data-saudi-pct="60" data-text="preset6040">60 / 40</button>
+              <button type="button" class="chip-btn" data-saudi-pct="50" data-text="preset5050">50 / 50</button>
+              <button type="button" class="chip-btn" data-saudi-pct="0" data-text="presetAllForeign">100% Foreign</button>
+            </div>
+
+            <div class="split-control">
+              <input id="saudiPctRange" type="range" min="0" max="100" step="1" value="60" aria-label="Saudi and GCC ownership percentage">
+              <div class="pct-box">
+                <input id="saudiPctInput" type="text" inputmode="decimal" size="1" dir="ltr" value="60" aria-label="Saudi ownership percent">
+                <span class="unit" dir="ltr">%</span>
+              </div>
+            </div>
+
+            <div class="split-track" aria-hidden="true">
+              <div id="splitBarSaudi" class="split-saudi"></div>
+              <div id="splitBarForeign" class="split-foreign"></div>
+            </div>
+
+            <div class="split-labels tabular">
+              <span><span data-text="saudiShareLabel">Saudi / GCC share</span>: <strong id="saudiPctLabel" dir="ltr">60%</strong></span>
+              <span><span data-text="foreignShareLabel">Non-Saudi (CIT) share</span>: <strong id="foreignPctLabel" dir="ltr">40%</strong></span>
+            </div>
+          </div>
+
+          <div class="two-fields">
+            <div class="field-group">
+              <label for="netProfitInput" class="label" data-text="netProfitLabel">Adjusted Taxable Net Profit (SAR)</label>
+              <div class="input-box">
+                <input id="netProfitInput" type="text" inputmode="decimal" size="1" dir="ltr" value="1200000">
+                <span class="unit" dir="ltr">SAR</span>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="zakatBaseInput" class="label" data-text="zakatBaseLabel">Zakat Base (SAR)</label>
+              <div class="input-box">
+                <input id="zakatBaseInput" type="text" inputmode="decimal" size="1" dir="ltr" value="2500000">
+                <span class="unit" dir="ltr">SAR</span>
+              </div>
+            </div>
+          </div>
+
+          <details id="baseBuilderDetails" class="sub-details">
+            <summary data-text="baseBuilderSummary">Zakat Base Builder, Fiscal Year &amp; Exceptions</summary>
+            <div class="details-body">
+              <div class="field-group">
+                <span class="label" data-text="calendarBasisLabel">Fiscal year basis</span>
+                <div class="seg-row" role="group">
+                  <button type="button" class="seg-btn" data-cal="hijri" aria-pressed="true" data-text="calHijri">Hijri (354d · 2.50%)</button>
+                  <button type="button" class="seg-btn" data-cal="gregorian" aria-pressed="false" data-text="calGregorian">Gregorian (365d · 2.58%)</button>
+                  <button type="button" class="seg-btn" data-cal="custom" aria-pressed="false" data-text="calCustom">Custom UTC Dates</button>
+                </div>
+              </div>
+
+              <div id="customDatesRow" class="two-fields" hidden>
+                <div class="field-group">
+                  <label for="periodStartInput" class="label" data-text="periodStartLabel">Period start</label>
+                  <input id="periodStartInput" type="date" size="1" dir="ltr" value="2025-01-01">
+                </div>
+                <div class="field-group">
+                  <label for="periodEndInput" class="label" data-text="periodEndLabel">Period end</label>
+                  <input id="periodEndInput" type="date" size="1" dir="ltr" value="2025-12-31">
+                </div>
+                <p id="periodDaysMeta" class="muted tabular"></p>
+              </div>
+
+              <div class="builder-grid">
+                <div class="field-group">
+                  <label for="builderEquityInput" class="label" data-text="builderEquityLabel">Equity &amp; Reserves (+)</label>
+                  <div class="input-box">
+                    <input id="builderEquityInput" type="text" inputmode="decimal" size="1" dir="ltr" value="2200000">
+                    <span class="unit" dir="ltr">SAR</span>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="builderDebtInput" class="label" data-text="builderDebtLabel">Eligible LT Debt (+)</label>
+                  <div class="input-box">
+                    <input id="builderDebtInput" type="text" inputmode="decimal" size="1" dir="ltr" value="800000">
+                    <span class="unit" dir="ltr">SAR</span>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="builderFixedInput" class="label" data-text="builderFixedLabel">Net Fixed Assets (−)</label>
+                  <div class="input-box">
+                    <input id="builderFixedInput" type="text" inputmode="decimal" size="1" dir="ltr" value="500000">
+                    <span class="unit" dir="ltr">SAR</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="builder-actions">
+                <button id="applyBaseBtn" type="button" class="btn-secondary" data-text="applyBuiltBase">Apply built base</button>
+                <span id="builderFloorHint" class="muted" hidden data-text="floorNote">ZATCA minimum floor applied (adjusted net profit).</span>
+              </div>
+
+              <button id="rhqExemptBtn" type="button" class="toggle-btn" aria-pressed="false">
+                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+                <span data-text="rhqExemptLabel">Apply RHQ 0% CIT Incentive (MISA 30-year)</span>
+              </button>
+            </div>
+          </details>
+        </div>
+
+        <div id="whtInputsGroup" class="card" hidden>
+          <div class="field-group">
+            <span class="label" data-text="whtDirLabel">Calculation direction</span>
+            <div class="dir-row" role="group">
+              <button type="button" class="dir-btn" data-wht-dir="gross" aria-pressed="true" data-text="whtDirGross">Gross Contract → Deduct WHT</button>
+              <button type="button" class="dir-btn" data-wht-dir="net" aria-pressed="false" data-text="whtDirNet">Net Target → Gross-up</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="whtAmountInput" class="label" data-text="whtAmountLabel">Payment Amount (SAR)</label>
+            <div class="input-box">
+              <input id="whtAmountInput" type="text" inputmode="decimal" size="1" dir="ltr" value="100000">
+              <span class="unit" dir="ltr">SAR</span>
+            </div>
+            <div class="preset-row" role="group" aria-label="WHT quick amounts">
+              <button type="button" class="chip-btn" data-wht-preset="10000" dir="ltr">10k</button>
+              <button type="button" class="chip-btn" data-wht-preset="50000" dir="ltr">50k</button>
+              <button type="button" class="chip-btn" data-wht-preset="100000" dir="ltr">100k</button>
+              <button type="button" class="chip-btn" data-wht-preset="500000" dir="ltr">500k</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="whtCategorySelect" class="label" data-text="whtCategoryLabel">Non-Resident Payment Type (Art. 68)</label>
+            <select id="whtCategorySelect">
+              <option value="consulting" data-text="catConsulting">5% · Technical &amp; Consulting</option>
+              <option value="rent" data-text="catRent">5% · Rent</option>
+              <option value="dividends" data-text="catDividends">5% · Dividends / Loan / Insurance</option>
+              <option value="freight" data-text="catFreight">5% · Air &amp; Maritime Freight</option>
+              <option value="royalties" data-text="catRoyalties">15% · Royalties / IP</option>
+              <option value="headOffice" data-text="catHeadOffice">15% · Head Office / Related Party</option>
+              <option value="misc" data-text="catMisc">15% · Other General Services</option>
+              <option value="management" data-text="catManagement">20% · Management Fees</option>
+            </select>
+          </div>
+
+          <div class="two-fields">
+            <div class="field-group">
+              <label for="whtPaymentDateInput" class="label" data-text="whtDateLabel">Payment date (ZATCA deadline)</label>
+              <input id="whtPaymentDateInput" type="date" size="1" dir="ltr" value="2026-03-15">
+            </div>
+            <div class="field-group">
+              <span class="label" data-text="whtDeadlineLabel">Filing due (10th of next month)</span>
+              <div class="deadline-box tabular" dir="ltr" id="whtDeadlineValue">2026-04-10</div>
+            </div>
+          </div>
+
+          <details id="whtTreatyDetails" class="sub-details">
+            <summary data-text="whtTreatySummary">Double Taxation Treaty Override</summary>
+            <div class="details-body">
+              <button id="whtTreatyToggleBtn" type="button" class="toggle-btn" aria-pressed="false">
+                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+                <span data-text="whtTreatyToggle">Apply reduced treaty rate (Form Q/7B)</span>
+              </button>
+              <div class="field-group">
+                <label for="whtTreatyRateSelect" class="label" data-text="whtTreatyRateLabel">Treaty WHT rate</label>
+                <select id="whtTreatyRateSelect">
+                  <option value="0" dir="ltr">0%</option>
+                  <option value="5" dir="ltr">5%</option>
+                  <option value="7" dir="ltr">7%</option>
+                  <option value="10" dir="ltr">10%</option>
+                </select>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section id="panelSummary" class="panel" aria-labelledby="mTabSummary">
+        <div class="card result-card" aria-live="polite">
+          <div class="hero-head">
+            <span id="heroLabel" class="label" data-text="heroZakatCitLabel">Combined Zakat + CIT Due</span>
+            <span id="effectiveBadge" class="status-pill tabular">11.13%</span>
+          </div>
+          <output id="heroOutput" class="tabular" dir="ltr">133,500.00 SAR</output>
+          <p id="heroSub" class="sub-metric tabular"></p>
+
+          <div id="zakatBreakdownGrid" class="breakdown-grid">
+            <div class="bd-cell">
+              <span data-text="bdZakatBaseLabel">Saudi/GCC Zakat Base</span>
+              <strong id="bdSaudiBaseVal" class="tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span><span data-text="bdZakatDueLabel">Zakat Due</span> <small id="bdZakatRateSub" class="tabular" dir="ltr">(2.50%)</small></span>
+              <strong id="bdZakatDueVal" class="tabular accent-text" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="bdCitProfitLabel">Foreign Taxable Profit</span>
+              <strong id="bdForeignProfitVal" class="tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span><span data-text="bdCitDueLabel">CIT Due</span> <small id="bdCitRateSub" class="tabular" dir="ltr">(20%)</small></span>
+              <strong id="bdCitDueVal" class="tabular accent-text" dir="ltr">0.00 SAR</strong>
+            </div>
+          </div>
+
+          <div id="whtBreakdownGrid" class="breakdown-grid" hidden>
+            <div class="bd-cell">
+              <span data-text="bdGrossLabel">Gross Contract</span>
+              <strong id="bdWhtGrossVal" class="tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="bdWhtLabel">WHT Withheld</span>
+              <strong id="bdWhtDueVal" class="tabular accent-text" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="bdNetLabel">Net Paid to Supplier</span>
+              <strong id="bdWhtNetVal" class="tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="bd-cell">
+              <span data-text="bdDeadlineLabel">ZATCA Due Date</span>
+              <strong id="bdWhtDeadlineVal" class="tabular" dir="ltr">2026-04-10</strong>
+            </div>
+          </div>
+
+          <div id="compareCard" class="compare-box">
+            <h2 class="compare-title" data-text="compareTitle">100% Ownership Comparison (Same Base &amp; Profit)</h2>
+            <div class="cmp-row">
+              <span class="cmp-label" data-text="compareFullSaudi">If 100% Saudi/GCC (Zakat)</span>
+              <div class="cmp-track"><div id="cmpSaudiBar" class="cmp-fill is-zakat"></div></div>
+              <strong id="cmpSaudiVal" class="cmp-val tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="cmp-row">
+              <span class="cmp-label" data-text="compareCurrent">Current Ownership Mix</span>
+              <div class="cmp-track"><div id="cmpMixBar" class="cmp-fill is-mix"></div></div>
+              <strong id="cmpMixVal" class="cmp-val tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+            <div class="cmp-row">
+              <span class="cmp-label" data-text="compareFullForeign">If 100% Foreign (CIT)</span>
+              <div class="cmp-track"><div id="cmpForeignBar" class="cmp-fill is-cit"></div></div>
+              <strong id="cmpForeignVal" class="cmp-val tabular" dir="ltr">0.00 SAR</strong>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="shareBtn" type="button" class="btn-primary" data-role="share">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+              <span data-text="shareResult">Share summary</span>
+            </button>
+            <button id="copySummaryBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copySummary">Copy breakdown</span>
+            </button>
+            <button id="exportCsvBtn" type="button" class="btn-secondary" data-text="exportCsv">CSV</button>
+            <button id="printBtn" type="button" class="btn-secondary" data-text="printSheet">Print A4</button>
+          </div>
+
+          <div class="utility-row">
+            <button id="loadSampleBtn" type="button" class="btn-ghost" data-text="loadSample">Load sample</button>
+            <button id="resetBtn" type="button" class="btn-ghost-danger" data-text="reset">Reset</button>
+          </div>
+
+          <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Saudi Arabia (ZATCA) 2025–2026 Legal Basis</h3>
+      <p data-text="rulesBody1"></p>
+      <p data-text="rulesBody2"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sa-zakat-cit&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Saudi Zakat vs CIT & WHT",
+    "regionTag": "Saudi Arabia · ZATCA",
+    "lawReviewWarn": "Tax year 2025–2026 rates shown (review due 2027-01-01). Verify against the latest ZATCA official regulations.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Tax Rules",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "share": "Share",
+    "shareResult": "Share summary",
+    "shareCopied": "Summary & link copied.",
+    "shareFailed": "Unable to share or copy.",
+    "copySummary": "Copy breakdown",
+    "copiedSummary": "Breakdown copied.",
+    "exportCsv": "CSV",
+    "printSheet": "Print A4",
+    "loadSample": "Load sample",
+    "sampleLoaded": "Sample loaded.",
+    "clear": "Clear",
+    "reset": "Reset",
+    "resetDone": "Cleared.",
+    "undo": "Undo",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "modeZakatCit": "Zakat 2.5% vs CIT 20%",
+    "modeWht": "Withholding Tax (5/15/20%)",
+    "mobileTabInputs": "Inputs",
+    "mobileTabSummary": "Breakdown & Export",
+    "ownershipTitle": "Ownership Split (Saudi / GCC vs Foreign)",
+    "saudiShareLabel": "Saudi / GCC share",
+    "foreignShareLabel": "Non-Saudi (CIT) share",
+    "presetAllSaudi": "100% SA/GCC",
+    "preset7525": "75 / 25",
+    "preset6040": "60 / 40",
+    "preset5050": "50 / 50",
+    "presetAllForeign": "100% Foreign",
+    "netProfitLabel": "Adjusted Taxable Net Profit (SAR)",
+    "zakatBaseLabel": "Zakat Base (SAR)",
+    "baseBuilderSummary": "Zakat Base Builder, Fiscal Year & Exceptions",
+    "calendarBasisLabel": "Fiscal year basis",
+    "calHijri": "Hijri (354d · 2.50%)",
+    "calGregorian": "Gregorian (365d · 2.58%)",
+    "calCustom": "Custom UTC Dates",
+    "periodStartLabel": "Period start",
+    "periodEndLabel": "Period end",
+    "periodDaysPrefix": "Period:",
+    "daysUnit": "days",
+    "builderEquityLabel": "Equity & Reserves (+)",
+    "builderDebtLabel": "Eligible LT Debt (+)",
+    "builderFixedLabel": "Net Fixed Assets (−)",
+    "applyBuiltBase": "Apply built base",
+    "baseApplied": "Built Zakat base applied.",
+    "floorNote": "ZATCA minimum floor applied (adjusted net profit).",
+    "rhqExemptLabel": "Apply RHQ 0% CIT Incentive (MISA 30-year)",
+    "whtAmountLabel": "Payment Amount (SAR)",
+    "whtDirLabel": "Calculation direction",
+    "whtDirGross": "Gross Contract → Deduct WHT",
+    "whtDirNet": "Net Target → Gross-up",
+    "whtCategoryLabel": "Non-Resident Payment Type (Art. 68)",
+    "catConsulting": "5% · Technical & Consulting",
+    "catRent": "5% · Rent",
+    "catDividends": "5% · Dividends / Loan / Insurance",
+    "catFreight": "5% · Air & Maritime Freight",
+    "catRoyalties": "15% · Royalties / IP",
+    "catHeadOffice": "15% · Head Office / Related Party",
+    "catMisc": "15% · Other General Services",
+    "catManagement": "20% · Management Fees",
+    "whtDateLabel": "Payment date (ZATCA deadline)",
+    "whtDeadlineLabel": "Filing due (10th of next month)",
+    "whtTreatySummary": "Double Taxation Treaty Override",
+    "whtTreatyToggle": "Apply reduced treaty rate (Form Q/7B)",
+    "whtTreatyRateLabel": "Treaty WHT rate",
+    "heroZakatCitLabel": "Combined Zakat + CIT Due",
+    "heroWhtLabel": "Withholding Tax Due",
+    "effectiveBurdenPrefix": "Effective vs Profit:",
+    "effectiveWhtPrefix": "Applied WHT Rate:",
+    "bdZakatBaseLabel": "Saudi/GCC Zakat Base",
+    "bdZakatDueLabel": "Zakat Due",
+    "bdCitProfitLabel": "Foreign Taxable Profit",
+    "bdCitDueLabel": "CIT Due",
+    "bdGrossLabel": "Gross Contract",
+    "bdWhtLabel": "WHT Withheld",
+    "bdNetLabel": "Net Paid to Supplier",
+    "bdDeadlineLabel": "ZATCA Due Date",
+    "compareTitle": "100% Ownership Comparison (Same Base & Profit)",
+    "compareFullSaudi": "If 100% Saudi/GCC (Zakat)",
+    "compareCurrent": "Current Ownership Mix",
+    "compareFullForeign": "If 100% Foreign (CIT)",
+    "disclaimerShort": "Calculation estimate only — not formal tax or legal advice. Based on ZATCA 2025–2026 rules (Saudi Arabia).",
+    "rulesHeading": "Saudi Arabia (ZATCA) 2025–2026 Legal Basis",
+    "rulesBody1": "Mixed resident companies pay 2.5% Zakat (adjusted by actual days / 354 for Gregorian fiscal years) on the Saudi/GCC shareholders' share of the Zakat base, and 20% Corporate Income Tax (CIT) on the non-Saudi shareholders' share of adjusted net profit.",
+    "rulesBody2": "Under Article 68 of the Saudi Income Tax Law, payments by a resident entity to a non-resident are subject to Withholding Tax: 5% (technical/consulting, rent, dividends, freight), 15% (royalties, head office/related-party, misc.), or 20% (management fees). Monthly returns are due by the 10th of the following month.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Strictly applicable to Saudi Arabia (ZATCA) tax & Zakat regulations (2025–2026). All figures are computed locally in integer halalas for estimation reference only and do not constitute formal tax, accounting, or legal advice.",
+    "printTitle": "Saudi Arabia (SA) · ZATCA Tax & Zakat Working Paper",
+    "printAuthority": "Reference: ZATCA Implementing Regulations (2025–2026) · 100% Local Estimate"
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "الزكاة وضريبة الدخل والاستقطاع",
+    "regionTag": "السعودية · هيئة الزكاة",
+    "lawReviewWarn": "تُعرض نسب السنة الضريبية 2025–2026 (موعد المراجعة 2027-01-01). يُرجى التحقق من أحدث أنظمة هيئة الزكاة والضريبة والجمارك.",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا في تبويب جديد بإعدادات منفصلة، أو نزّل ملف HTML الخاص به. يبقى تطبيقك الحالي دون تغيير.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "اتصل بالإنترنت وأعد فتح سجل الإصدارات للمحاولة مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة والأنظمة الضريبية",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "moreApps": "المزيد من تطبيقات TaiOne ↗",
+    "moreAppsAria": "المزيد من تطبيقات TaiOne (يُفتح في علامة تبويب جديدة)",
+    "share": "مشاركة",
+    "shareResult": "مشاركة الملخص",
+    "shareCopied": "تم نسخ الملخص والرابط.",
+    "shareFailed": "تعذّرت المشاركة أو النسخ.",
+    "copySummary": "نسخ التفاصيل",
+    "copiedSummary": "تم نسخ التفاصيل.",
+    "exportCsv": "CSV",
+    "printSheet": "طباعة A4",
+    "loadSample": "تحميل مثال",
+    "sampleLoaded": "تم تحميل المثال.",
+    "clear": "مسح",
+    "reset": "تصفير",
+    "resetDone": "تم التصفير.",
+    "undo": "تراجع",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "modeZakatCit": "الزكاة \u20662.5%\u2069 وضريبة الدخل \u206620%\u2069",
+    "modeWht": "ضريبة الاستقطاع (\u20665/15/20%\u2069)",
+    "mobileTabInputs": "المدخلات",
+    "mobileTabSummary": "النتائج والتصدير",
+    "ownershipTitle": "توزيع الملكية (سعودي/خليجي مقابل أجنبي)",
+    "saudiShareLabel": "الحصة السعودية / الخليجية",
+    "foreignShareLabel": "الحصة الأجنبية (ضريبة الدخل)",
+    "presetAllSaudi": "\u2066100%\u2069 سعودي/خليجي",
+    "preset7525": "\u206675 / 25\u2069",
+    "preset6040": "\u206660 / 40\u2069",
+    "preset5050": "\u206650 / 50\u2069",
+    "presetAllForeign": "\u2066100%\u2069 أجنبي",
+    "netProfitLabel": "صافي الربح الضريبي المعدّل (ر.س)",
+    "zakatBaseLabel": "الوعاء الزكوي (ر.س)",
+    "baseBuilderSummary": "حاسبة الوعاء الزكوي والسنة المالية والاستثناءات",
+    "calendarBasisLabel": "أساس السنة المالية",
+    "calHijri": "هجري (354 يومًا · 2.50%)",
+    "calGregorian": "ميلادي (365 يومًا · 2.58%)",
+    "calCustom": "تواريخ مخصصة (UTC)",
+    "periodStartLabel": "بداية الفترة",
+    "periodEndLabel": "نهاية الفترة",
+    "periodDaysPrefix": "المدة:",
+    "daysUnit": "يومًا",
+    "builderEquityLabel": "حقوق الملكية والاحتياطيات (+)",
+    "builderDebtLabel": "الالتزامات طويلة الأجل (+)",
+    "builderFixedLabel": "الأصول الثابتة الصافية (−)",
+    "applyBuiltBase": "اعتماد الوعاء المحسوب",
+    "baseApplied": "تم اعتماد الوعاء الزكوي المحسوب.",
+    "floorNote": "تم تطبيق الحد الأدنى للوعاء (صافي الربح المعدل).",
+    "rhqExemptLabel": "إعفاء المقرات الإقليمية RHQ (0% ضريبة دخل)",
+    "whtAmountLabel": "مبلغ الدفعة (ر.س)",
+    "whtDirLabel": "اتجاه الاحتساب",
+    "whtDirGross": "إجمالي العقد ← خصم الاستقطاع",
+    "whtDirNet": "صافي المستحق ← إضافة الاستقطاع",
+    "whtCategoryLabel": "نوع الدفعة لغير المقيم (المادة 68)",
+    "catConsulting": "5% · خدمات فنية واستشارية",
+    "catRent": "5% · إيجار",
+    "catDividends": "5% · أرباح موزعة / قروض / تأمين",
+    "catFreight": "5% · شحن جوي وبحري",
+    "catRoyalties": "15% · إتاوات / حقوق ملكية فكرية",
+    "catHeadOffice": "15% · خدمات المركز الرئيسي / أطراف مرتبطة",
+    "catMisc": "15% · دفعات خدمات أخرى",
+    "catManagement": "20% · أتعاب إدارة",
+    "whtDateLabel": "تاريخ الدفع (موعد الإقرار)",
+    "whtDeadlineLabel": "استحقاق الإقرار (10 من الشهر التالي)",
+    "whtTreatySummary": "تطبيق اتفاقية تجنب الازدواج الضريبي",
+    "whtTreatyToggle": "تطبيق نسبة مخفضة وفق الاتفاقية (نموذج Q/7B)",
+    "whtTreatyRateLabel": "نسبة الاستقطاع وفق الاتفاقية",
+    "heroZakatCitLabel": "إجمالي الزكاة وضريبة الدخل المستحقة",
+    "heroWhtLabel": "ضريبة الاستقطاع المستحقة",
+    "effectiveBurdenPrefix": "العبء الفعلي من الربح:",
+    "effectiveWhtPrefix": "نسبة الاستقطاع المطبقة:",
+    "bdZakatBaseLabel": "الوعاء الزكوي السعودي/الخليجي",
+    "bdZakatDueLabel": "الزكاة المستحقة",
+    "bdCitProfitLabel": "الربح الضريبي الأجنبي",
+    "bdCitDueLabel": "ضريبة الدخل المستحقة",
+    "bdGrossLabel": "إجمالي قيمة العقد",
+    "bdWhtLabel": "ضريبة الاستقطاع المخصومة",
+    "bdNetLabel": "صافي المدفوع لغير المقيم",
+    "bdDeadlineLabel": "موعد سداد هيئة الزكاة",
+    "compareTitle": "مقارنة الملكية الكاملة 100% (بنفس الوعاء والربح)",
+    "compareFullSaudi": "لو 100% سعودي/خليجي (زكاة)",
+    "compareCurrent": "توزيع الملكية الحالي",
+    "compareFullForeign": "لو 100% أجنبي (ضريبة دخل)",
+    "disclaimerShort": "تقدير حسابي استرشادي فقط — لا يُعد استشارة ضريبية أو نظامية رسمية. وفق أنظمة هيئة الزكاة 2025–2026 (السعودية).",
+    "rulesHeading": "الأساس النظامي في المملكة العربية السعودية 2025–2026",
+    "rulesBody1": "تخضع الشركات المختلطة المقيمة للزكاة بنسبة 2.5% (معدّلة وفق عدد الأيام الفعلية / 354 للسنة الميلادية) على حصة الشركاء السعوديين والخليجيين من الوعاء الزكوي، ولضريبة الدخل بنسبة 20% على حصة الشركاء غير السعوديين من صافي الربح المعدّل.",
+    "rulesBody2": "وفق المادة 68 من نظام ضريبة الدخل السعودي، تخضع المبالغ المدفوعة من مقيم إلى غير مقيم لضريبة الاستقطاع: 5% (خدمات فنية واستشارية، إيجار، أرباح موزعة، شحن)، 15% (إتاوات، خدمات المركز الرئيسي والأطراف المرتبطة، خدمات أخرى)، أو 20% (أتعاب إدارة)، ويُقدّم الإقرار بحلول اليوم العاشر من الشهر التالي.",
+    "regionHeading": "النطاق الجغرافي وإخلاء المسؤولية",
+    "regionNotice": "مخصص لأنظمة الزكاة وضريبة الدخل والاستقطاع في المملكة العربية السعودية (هيئة الزكاة والضريبة والجمارك 2025–2026). تُجرى الحسابات محليًا بالهللات الصحيحة للاستدلال فقط ولا تُغني عن المستشار الضريبي المرخص.",
+    "printTitle": "المملكة العربية السعودية (SA) · ورقة عمل الزكاة وضريبة الدخل والاستقطاع",
+    "printAuthority": "المرجع: لوائح هيئة الزكاة والضريبة والجمارك (2025–2026) · تقدير محلي"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Saudi Arabia (ZATCA) Zakat (2.5% Hijri / proportional Gregorian) vs
+// Corporate Income Tax (CIT 20%) for mixed Saudi/GCC & Foreign ownership +
+// Article 68 Withholding Tax (WHT 5% / 15% / 20%).
+// All monetary amounts are computed in integer halalas (1 SAR = 100 halalas)
+// to prevent floating-point drift.
+
+const LAW_META = Object.freeze({
+  region: 'SA',
+  taxYear: '2025-2026',
+  effectiveFrom: '2024-01-01',
+  reviewDue: '2027-01-01',
+  authority: 'ZATCA (Zakat, Tax and Customs Authority)',
+  officialUrl: 'https://zatca.gov.sa/'
+});
+
+const MAX_SAR = 10_000_000_000;
+const HALALAS_PER_SAR = 100;
+const MAX_HALALAS = MAX_SAR * HALALAS_PER_SAR;
+const HIJRI_YEAR_DAYS = 354;
+const GREGORIAN_YEAR_DAYS = 365;
+const CIT_RATE_PCT = 20;
+const WHT_RATES = Object.freeze([5, 15, 20]);
+const WHT_TREATY_RATES = Object.freeze([0, 5, 7, 10]);
+
+const WHT_CATEGORIES = Object.freeze([
+  { id: 'consulting', rate: 5 },
+  { id: 'rent', rate: 5 },
+  { id: 'dividends', rate: 5 },
+  { id: 'freight', rate: 5 },
+  { id: 'royalties', rate: 15 },
+  { id: 'headOffice', rate: 15 },
+  { id: 'misc', rate: 15 },
+  { id: 'management', rate: 20 }
+]);
+
+const DEFAULT_STATE = Object.freeze({
+  mode: 'zakatCit',
+  saudiPct: 60,
+  netProfitSar: '1200000',
+  zakatBaseSar: '2500000',
+  calendarMode: 'hijri',
+  periodStart: '2025-01-01',
+  periodEnd: '2025-12-31',
+  rhqExempt: false,
+  builderEquitySar: '2200000',
+  builderDebtSar: '800000',
+  builderFixedSar: '500000',
+  whtAmountSar: '100000',
+  whtDir: 'gross',
+  whtCategory: 'consulting',
+  whtPaymentDate: '2026-03-15',
+  whtTreatyEnabled: false,
+  whtTreatyRate: 5
+});
+
+function parseIsoUtc(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]) - 1;
+  const d = Number(m[3]);
+  const ms = Date.UTC(y, mo, d);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo || dt.getUTCDate() !== d) return null;
+  return { y, mo, d, ms };
+}
+
+function formatUtcIso(ms) {
+  const dt = new Date(ms);
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function isLawReviewDue(nowMs = Date.now()) {
+  const due = parseIsoUtc(LAW_META.reviewDue);
+  if (!due) return false;
+  return Number.isFinite(nowMs) && nowMs >= due.ms;
+}
+
+// Inclusive day count using Date.UTC() so DST never shifts days by +/-1.
+function diffDaysUtc(startIso, endIso, fallback = GREGORIAN_YEAR_DAYS) {
+  const s = parseIsoUtc(startIso);
+  const e = parseIsoUtc(endIso);
+  if (!s || !e || e.ms < s.ms) return fallback;
+  const days = Math.round((e.ms - s.ms) / 86_400_000) + 1;
+  return Math.min(730, Math.max(1, days));
+}
+
+// ZATCA Art. 68: WHT return & payment due by the 10th day of the month following payment.
+function whtDeadlineUtc(paymentDateIso) {
+  const parsed = parseIsoUtc(paymentDateIso);
+  if (!parsed) return '2026-04-10';
+  const deadlineMs = Date.UTC(parsed.y, parsed.mo + 1, 10);
+  return formatUtcIso(deadlineMs);
+}
+
+function parseSarToHalalas(raw, fallbackHalalas = 0, allowNegative = false) {
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw)) return fallbackHalalas;
+    const h = Math.round(raw * HALALAS_PER_SAR);
+    const min = allowNegative ? -MAX_HALALAS : 0;
+    return Math.min(MAX_HALALAS, Math.max(min, h));
+  }
+  const clean = String(raw ?? '').replace(/[\s,_'\u066C]/g, '').replace(/\u066B/g, '.');
+  if (!clean) return 0;
+  const n = Number(clean);
+  if (!Number.isFinite(n)) return fallbackHalalas;
+  const h = Math.round(n * HALALAS_PER_SAR);
+  const min = allowNegative ? -MAX_HALALAS : 0;
+  return Math.min(MAX_HALALAS, Math.max(min, h));
+}
+
+function clampPct(raw, fallback = 60) {
+  const n = Number(String(raw ?? '').replace(/,/g, '.'));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(n * 10) / 10));
+}
+
+function buildZakatBaseHalalas(equitySar, debtSar, fixedAssetsSar, netProfitSar) {
+  const equity = parseSarToHalalas(equitySar, 0, false);
+  const debt = parseSarToHalalas(debtSar, 0, false);
+  const fixed = parseSarToHalalas(fixedAssetsSar, 0, false);
+  const profit = parseSarToHalalas(netProfitSar, 0, true);
+  const rawBase = Math.max(0, equity + debt - fixed);
+  const floor = Math.max(0, profit);
+  const effectiveBase = Math.max(rawBase, floor);
+  return {
+    equityHalalas: equity,
+    debtHalalas: debt,
+    fixedHalalas: fixed,
+    rawBaseHalalas: rawBase,
+    floorHalalas: floor,
+    floorApplied: floor > rawBase,
+    effectiveBaseHalalas: effectiveBase
+  };
+}
+
+function resolveFiscalDays(calendarMode, periodStart, periodEnd) {
+  if (calendarMode === 'gregorian') return GREGORIAN_YEAR_DAYS;
+  if (calendarMode === 'custom') return diffDaysUtc(periodStart, periodEnd, GREGORIAN_YEAR_DAYS);
+  return HIJRI_YEAR_DAYS;
+}
+
+function calculateZakatCit(input = {}) {
+  const saudiPct = clampPct(input.saudiPct, DEFAULT_STATE.saudiPct);
+  const foreignPct = Math.round((100 - saudiPct) * 10) / 10;
+  const saudiBps = Math.round(saudiPct * 100); // out of 10,000
+  const foreignBps = 10000 - saudiBps;
+
+  const netProfitHalalas = parseSarToHalalas(input.netProfitSar, 0, true);
+  const zakatBaseHalalas = parseSarToHalalas(input.zakatBaseSar, 0, false);
+  const calendarMode = ['hijri', 'gregorian', 'custom'].includes(input.calendarMode)
+    ? input.calendarMode : 'hijri';
+  const days = resolveFiscalDays(calendarMode, input.periodStart, input.periodEnd);
+  const rhqExempt = Boolean(input.rhqExempt);
+
+  // Split bases and profits using complementary basis points so parts sum identically to whole.
+  const saudiZakatBaseHalalas = Math.round((zakatBaseHalalas * saudiBps) / 10000);
+  const foreignZakatBaseHalalas = zakatBaseHalalas - saudiZakatBaseHalalas;
+
+  const foreignProfitHalalas = Math.round((netProfitHalalas * foreignBps) / 10000);
+  const saudiProfitHalalas = netProfitHalalas - foreignProfitHalalas;
+
+  // Zakat: 2.5% * (days / 354) on positive Saudi/GCC share of Zakat base.
+  const effectiveZakatRatePct = (2.5 * days) / HIJRI_YEAR_DAYS;
+  const zakatDueHalalas = saudiZakatBaseHalalas > 0
+    ? Math.round((saudiZakatBaseHalalas * 25 * days) / (1000 * HIJRI_YEAR_DAYS))
+    : 0;
+
+  // CIT: 20% (or 0% if RHQ incentive applies) on positive Foreign share of Adjusted Net Profit.
+  const effectiveCitRatePct = rhqExempt ? 0 : CIT_RATE_PCT;
+  const citDueHalalas = foreignProfitHalalas > 0
+    ? Math.round((foreignProfitHalalas * effectiveCitRatePct) / 100)
+    : 0;
+
+  const totalDueHalalas = zakatDueHalalas + citDueHalalas;
+  const effectiveBurdenPct = netProfitHalalas > 0
+    ? (totalDueHalalas / netProfitHalalas) * 100
+    : 0;
+
+  // 100% Saudi vs 100% Foreign pure scenarios for instant side-by-side insight.
+  const fullSaudiZakatHalalas = zakatBaseHalalas > 0
+    ? Math.round((zakatBaseHalalas * 25 * days) / (1000 * HIJRI_YEAR_DAYS))
+    : 0;
+  const fullForeignCitHalalas = netProfitHalalas > 0
+    ? Math.round((netProfitHalalas * effectiveCitRatePct) / 100)
+    : 0;
+
+  return {
+    saudiPct,
+    foreignPct,
+    calendarMode,
+    days,
+    rhqExempt,
+    netProfitHalalas,
+    zakatBaseHalalas,
+    saudiZakatBaseHalalas,
+    foreignZakatBaseHalalas,
+    saudiProfitHalalas,
+    foreignProfitHalalas,
+    effectiveZakatRatePct,
+    effectiveCitRatePct,
+    zakatDueHalalas,
+    citDueHalalas,
+    totalDueHalalas,
+    effectiveBurdenPct,
+    fullSaudiZakatHalalas,
+    fullForeignCitHalalas
+  };
+}
+
+function getWhtCategoryRate(categoryId) {
+  const found = WHT_CATEGORIES.find(c => c.id === categoryId);
+  return found ? found.rate : 5;
+}
+
+function calculateWht(input = {}) {
+  const category = WHT_CATEGORIES.some(c => c.id === input.whtCategory)
+    ? input.whtCategory : 'consulting';
+  const statutoryRatePct = getWhtCategoryRate(category);
+  const treatyEnabled = Boolean(input.whtTreatyEnabled);
+  const treatyRate = WHT_TREATY_RATES.includes(Number(input.whtTreatyRate))
+    ? Number(input.whtTreatyRate) : 5;
+  const ratePct = treatyEnabled ? treatyRate : statutoryRatePct;
+  const dir = input.whtDir === 'net' ? 'net' : 'gross';
+  const amountHalalas = parseSarToHalalas(input.whtAmountSar, 0, false);
+
+  let grossHalalas = 0;
+  let whtHalalas = 0;
+  let netHalalas = 0;
+
+  if (dir === 'gross') {
+    grossHalalas = amountHalalas;
+    whtHalalas = Math.round((grossHalalas * ratePct) / 100);
+    netHalalas = grossHalalas - whtHalalas;
+  } else {
+    netHalalas = amountHalalas;
+    grossHalalas = ratePct < 100
+      ? Math.round((netHalalas * 100) / (100 - ratePct))
+      : netHalalas;
+    whtHalalas = grossHalalas - netHalalas;
+  }
+
+  const deadlineIso = whtDeadlineUtc(input.whtPaymentDate);
+
+  return {
+    category,
+    statutoryRatePct,
+    treatyEnabled,
+    ratePct,
+    dir,
+    grossHalalas,
+    whtHalalas,
+    netHalalas,
+    deadlineIso
+  };
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  const guarded = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${guarded.replaceAll('"', '""')}"`;
+}
+
+function encodeStateHash(state) {
+  const s = state || DEFAULT_STATE;
+  const p = new URLSearchParams();
+  p.set('m', s.mode === 'wht' ? 'wht' : 'zakatCit');
+  if (s.mode === 'wht') {
+    p.set('wa', String(s.whtAmountSar ?? DEFAULT_STATE.whtAmountSar));
+    p.set('wd', s.whtDir === 'net' ? 'net' : 'gross');
+    p.set('wc', String(s.whtCategory ?? 'consulting'));
+    p.set('wp', String(s.whtPaymentDate ?? DEFAULT_STATE.whtPaymentDate));
+    if (s.whtTreatyEnabled) {
+      p.set('wt', '1');
+      p.set('wr', String(s.whtTreatyRate ?? 5));
+    }
+  } else {
+    p.set('sp', String(clampPct(s.saudiPct, 60)));
+    p.set('np', String(s.netProfitSar ?? DEFAULT_STATE.netProfitSar));
+    p.set('zb', String(s.zakatBaseSar ?? DEFAULT_STATE.zakatBaseSar));
+    p.set('cm', ['hijri', 'gregorian', 'custom'].includes(s.calendarMode) ? s.calendarMode : 'hijri');
+    if (s.calendarMode === 'custom') {
+      p.set('ps', String(s.periodStart ?? DEFAULT_STATE.periodStart));
+      p.set('pe', String(s.periodEnd ?? DEFAULT_STATE.periodEnd));
+    }
+    if (s.rhqExempt) p.set('rhq', '1');
+  }
+  return '#' + p.toString();
+}
+
+function decodeStateHash(hashStr) {
+  if (!hashStr || hashStr.length < 2) return null;
+  const raw = hashStr.startsWith('#') ? hashStr.slice(1) : hashStr;
+  if (!raw.includes('=')) return null;
+  const p = new URLSearchParams(raw);
+  const patch = {};
+  if (p.has('m')) patch.mode = p.get('m') === 'wht' ? 'wht' : 'zakatCit';
+  if (p.has('sp')) patch.saudiPct = clampPct(p.get('sp'), DEFAULT_STATE.saudiPct);
+  if (p.has('np')) patch.netProfitSar = String(p.get('np')).slice(0, 20);
+  if (p.has('zb')) patch.zakatBaseSar = String(p.get('zb')).slice(0, 20);
+  if (p.has('cm') && ['hijri', 'gregorian', 'custom'].includes(p.get('cm'))) patch.calendarMode = p.get('cm');
+  if (p.has('ps') && parseIsoUtc(p.get('ps'))) patch.periodStart = p.get('ps');
+  if (p.has('pe') && parseIsoUtc(p.get('pe'))) patch.periodEnd = p.get('pe');
+  patch.rhqExempt = p.get('rhq') === '1';
+  if (p.has('wa')) patch.whtAmountSar = String(p.get('wa')).slice(0, 20);
+  if (p.has('wd')) patch.whtDir = p.get('wd') === 'net' ? 'net' : 'gross';
+  if (p.has('wc') && WHT_CATEGORIES.some(c => c.id === p.get('wc'))) patch.whtCategory = p.get('wc');
+  if (p.has('wp') && parseIsoUtc(p.get('wp'))) patch.whtPaymentDate = p.get('wp');
+  patch.whtTreatyEnabled = p.get('wt') === '1';
+  if (p.has('wr') && WHT_TREATY_RATES.includes(Number(p.get('wr')))) patch.whtTreatyRate = Number(p.get('wr'));
+  return Object.keys(patch).length > 2 ? patch : null;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    MAX_SAR,
+    HALALAS_PER_SAR,
+    HIJRI_YEAR_DAYS,
+    GREGORIAN_YEAR_DAYS,
+    CIT_RATE_PCT,
+    WHT_RATES,
+    WHT_TREATY_RATES,
+    WHT_CATEGORIES,
+    DEFAULT_STATE,
+    parseIsoUtc,
+    formatUtcIso,
+    isLawReviewDue,
+    diffDaysUtc,
+    whtDeadlineUtc,
+    parseSarToHalalas,
+    clampPct,
+    buildZakatBaseHalalas,
+    resolveFiscalDays,
+    calculateZakatCit,
+    getWhtCategoryRate,
+    calculateWht,
+    escapeCsvCell,
+    encodeStateHash,
+    decodeStateHash
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STORAGE_LANG = 'sa-zakat-cit.language';
+const STORAGE_STATE = 'sa-zakat-cit.state';
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+let toastTimer = 0;
+let undoSnapshot = null;
+
+function showToast(message, durationMs = 2000, onUndo = null) {
+  if (!toast || !toastText) return;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (undoBtn) {
+    if (typeof onUndo === 'function') {
+      undoSnapshot = onUndo;
+      undoBtn.hidden = false;
+    } else {
+      undoSnapshot = null;
+      undoBtn.hidden = true;
+    }
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+if (undoBtn) {
+  undoBtn.onclick = () => {
+    if (typeof undoSnapshot === 'function') {
+      const fn = undoSnapshot;
+      undoSnapshot = null;
+      fn();
+    }
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  };
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:sa-zakat-cit:v001:' + STORAGE_LANG)); } catch {}
+
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+const state = { ...DEFAULT_STATE };
+let mobileTab = 'inputs';
+
+function loadInitialState() {
+  const fromHash = decodeStateHash(location.hash);
+  if (fromHash) {
+    Object.assign(state, DEFAULT_STATE, fromHash);
+    return;
+  }
+  try {
+    const saved = localStorage.getItem('archive:sa-zakat-cit:v001:' + STORAGE_STATE);
+    if (saved) Object.assign(state, JSON.parse(saved));
+  } catch {}
+}
+
+function saveState() {
+  try { localStorage.setItem('archive:sa-zakat-cit:v001:' + STORAGE_STATE, JSON.stringify(state)); } catch {}
+}
+
+function getLangCode() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatSar(halalas) {
+  const neg = halalas < 0;
+  const abs = Math.abs(halalas);
+  const sar = Math.floor(abs / 100);
+  const rem = abs % 100;
+  const intPart = sar.toLocaleString('en-US');
+  const decPart = String(rem).padStart(2, '0');
+  return `${neg ? '−' : ''}${intPart}.${decPart} SAR`;
+}
+
+function translate() {
+  const code = getLangCode();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key] !== undefined) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'sa-zakat-cit', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+function syncInputsFromState() {
+  el('saudiPctRange').value = String(Math.round(clampPct(state.saudiPct, 60)));
+  el('saudiPctInput').value = String(state.saudiPct);
+  el('netProfitInput').value = String(state.netProfitSar);
+  el('zakatBaseInput').value = String(state.zakatBaseSar);
+  el('periodStartInput').value = state.periodStart;
+  el('periodEndInput').value = state.periodEnd;
+  el('builderEquityInput').value = String(state.builderEquitySar);
+  el('builderDebtInput').value = String(state.builderDebtSar);
+  el('builderFixedInput').value = String(state.builderFixedSar);
+  el('rhqExemptBtn').setAttribute('aria-pressed', String(Boolean(state.rhqExempt)));
+  el('whtAmountInput').value = String(state.whtAmountSar);
+  el('whtCategorySelect').value = state.whtCategory;
+  el('whtPaymentDateInput').value = state.whtPaymentDate;
+  el('whtTreatyToggleBtn').setAttribute('aria-pressed', String(Boolean(state.whtTreatyEnabled)));
+  el('whtTreatyRateSelect').value = String(state.whtTreatyRate);
+}
+
+function setBadgeText(prefix, numStr) {
+  const badge = el('effectiveBadge');
+  const bdi = document.createElement('bdi');
+  bdi.dir = 'ltr';
+  bdi.textContent = numStr;
+  badge.replaceChildren(document.createTextNode(prefix + ' '), bdi);
+}
+
+function setMobileTab(tab) {
+  mobileTab = tab === 'summary' ? 'summary' : 'inputs';
+  el('mTabInputs').classList.toggle('is-active', mobileTab === 'inputs');
+  el('mTabInputs').setAttribute('aria-selected', String(mobileTab === 'inputs'));
+  el('mTabSummary').classList.toggle('is-active', mobileTab === 'summary');
+  el('mTabSummary').setAttribute('aria-selected', String(mobileTab === 'summary'));
+  el('panelInputs').classList.toggle('is-active', mobileTab === 'inputs');
+  el('panelSummary').classList.toggle('is-active', mobileTab === 'summary');
+  el('mobileResultStrip').hidden = (mobileTab === 'summary');
+}
+
+function render() {
+  const t = messages[getLangCode()];
+  const isWht = state.mode === 'wht';
+
+  el('lawReviewBanner').hidden = !isLawReviewDue(Date.now());
+  el('modeZakatCit').setAttribute('aria-selected', String(!isWht));
+  el('modeWht').setAttribute('aria-selected', String(isWht));
+  el('zakatInputsGroup').hidden = isWht;
+  el('whtInputsGroup').hidden = !isWht;
+  el('zakatBreakdownGrid').hidden = isWht;
+  el('whtBreakdownGrid').hidden = !isWht;
+  el('compareCard').hidden = isWht;
+
+  if (!isWht) {
+    const res = calculateZakatCit(state);
+    el('saudiPctLabel').textContent = `${res.saudiPct}%`;
+    el('foreignPctLabel').textContent = `${res.foreignPct}%`;
+    el('splitBarSaudi').style.width = `${res.saudiPct}%`;
+    el('splitBarForeign').style.width = `${res.foreignPct}%`;
+
+    for (const btn of document.querySelectorAll('[data-saudi-pct]')) {
+      btn.classList.toggle('is-active', Number(btn.dataset.saudiPct) === res.saudiPct);
+    }
+    for (const btn of document.querySelectorAll('[data-cal]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.cal === res.calendarMode));
+    }
+    el('customDatesRow').hidden = res.calendarMode !== 'custom';
+    el('periodDaysMeta').textContent = `${t.periodDaysPrefix} ${res.days} ${t.daysUnit}`;
+
+    el('heroLabel').textContent = t.heroZakatCitLabel;
+    el('mSummaryLabel').textContent = t.heroZakatCitLabel;
+    const burdenStr = `${res.effectiveBurdenPct.toFixed(2)}%`;
+    setBadgeText(t.effectiveBurdenPrefix, burdenStr);
+    el('mSummaryRate').textContent = burdenStr;
+
+    const totalText = formatSar(res.totalDueHalalas);
+    el('heroOutput').textContent = totalText;
+    el('mSummaryVal').textContent = totalText;
+    el('heroSub').textContent = `${t.bdZakatDueLabel}: ${formatSar(res.zakatDueHalalas)} + ${t.bdCitDueLabel}: ${formatSar(res.citDueHalalas)}`;
+
+    el('bdSaudiBaseVal').textContent = formatSar(res.saudiZakatBaseHalalas);
+    el('bdZakatRateSub').textContent = `(${res.effectiveZakatRatePct.toFixed(3)}%)`;
+    el('bdZakatDueVal').textContent = formatSar(res.zakatDueHalalas);
+    el('bdForeignProfitVal').textContent = formatSar(res.foreignProfitHalalas);
+    el('bdCitRateSub').textContent = `(${res.effectiveCitRatePct}%)`;
+    el('bdCitDueVal').textContent = formatSar(res.citDueHalalas);
+
+    const maxCmp = Math.max(1, res.fullSaudiZakatHalalas, res.totalDueHalalas, res.fullForeignCitHalalas);
+    el('cmpSaudiVal').textContent = formatSar(res.fullSaudiZakatHalalas);
+    el('cmpMixVal').textContent = formatSar(res.totalDueHalalas);
+    el('cmpForeignVal').textContent = formatSar(res.fullForeignCitHalalas);
+    el('cmpSaudiBar').style.width = `${Math.round((res.fullSaudiZakatHalalas / maxCmp) * 100)}%`;
+    el('cmpMixBar').style.width = `${Math.round((res.totalDueHalalas / maxCmp) * 100)}%`;
+    el('cmpForeignBar').style.width = `${Math.round((res.fullForeignCitHalalas / maxCmp) * 100)}%`;
+  } else {
+    const res = calculateWht(state);
+    const whtInputHalalas = parseSarToHalalas(state.whtAmountSar, -1, false);
+    for (const btn of document.querySelectorAll('[data-wht-preset]')) {
+      btn.classList.toggle('is-active', parseSarToHalalas(btn.dataset.whtPreset, -2, false) === whtInputHalalas);
+    }
+    for (const btn of document.querySelectorAll('[data-wht-dir]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.whtDir === res.dir));
+    }
+    el('whtDeadlineValue').textContent = res.deadlineIso;
+    el('whtTreatyRateSelect').disabled = !res.treatyEnabled;
+
+    el('heroLabel').textContent = t.heroWhtLabel;
+    el('mSummaryLabel').textContent = t.heroWhtLabel;
+    const rateStr = `${res.ratePct}%`;
+    setBadgeText(t.effectiveWhtPrefix, rateStr);
+    el('mSummaryRate').textContent = rateStr;
+
+    const whtText = formatSar(res.whtHalalas);
+    el('heroOutput').textContent = whtText;
+    el('mSummaryVal').textContent = whtText;
+    el('heroSub').textContent = `${t.bdGrossLabel}: ${formatSar(res.grossHalalas)} → ${t.bdNetLabel}: ${formatSar(res.netHalalas)}`;
+
+    el('bdWhtGrossVal').textContent = formatSar(res.grossHalalas);
+    el('bdWhtDueVal').textContent = whtText;
+    el('bdWhtNetVal').textContent = formatSar(res.netHalalas);
+    el('bdWhtDeadlineVal').textContent = res.deadlineIso;
+  }
+}
+
+function buildSummaryText() {
+  const t = messages[getLangCode()];
+  if (state.mode === 'wht') {
+    const r = calculateWht(state);
+    return `${t.appTitle} (${t.modeWht})\n` +
+      `${t.bdGrossLabel}: ${formatSar(r.grossHalalas)}\n` +
+      `${t.bdWhtLabel} (${r.ratePct}%): ${formatSar(r.whtHalalas)}\n` +
+      `${t.bdNetLabel}: ${formatSar(r.netHalalas)}\n` +
+      `${t.bdDeadlineLabel}: ${r.deadlineIso}`;
+  }
+  const r = calculateZakatCit(state);
+  return `${t.appTitle} (${r.saudiPct}% SA / ${r.foreignPct}% Foreign)\n` +
+    `${t.bdZakatDueLabel} (${r.effectiveZakatRatePct.toFixed(3)}%): ${formatSar(r.zakatDueHalalas)}\n` +
+    `${t.bdCitDueLabel} (${r.effectiveCitRatePct}%): ${formatSar(r.citDueHalalas)}\n` +
+    `${t.heroZakatCitLabel}: ${formatSar(r.totalDueHalalas)}`;
+}
+
+async function copyTextSafe(text, okMsg) {
+  const t = messages[getLangCode()];
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(okMsg);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? okMsg : t.shareFailed);
+  } catch {
+    showToast(t.shareFailed);
+  }
+}
+
+// Event bindings
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:sa-zakat-cit:v001:' + STORAGE_LANG, choice);
+    else localStorage.removeItem('archive:sa-zakat-cit:v001:' + STORAGE_LANG);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+el('modeZakatCit').onclick = () => { state.mode = 'zakatCit'; saveState(); render(); };
+el('modeWht').onclick = () => { state.mode = 'wht'; saveState(); render(); };
+el('mTabInputs').onclick = () => setMobileTab('inputs');
+el('mTabSummary').onclick = () => setMobileTab('summary');
+
+for (const btn of document.querySelectorAll('[data-saudi-pct]')) {
+  btn.onclick = () => {
+    state.saudiPct = Number(btn.dataset.saudiPct);
+    syncInputsFromState();
+    saveState();
+    render();
+  };
+}
+
+el('saudiPctRange').oninput = e => {
+  state.saudiPct = clampPct(e.target.value, 60);
+  el('saudiPctInput').value = String(state.saudiPct);
+  saveState();
+  render();
+};
+
+el('saudiPctInput').oninput = e => {
+  state.saudiPct = clampPct(e.target.value, state.saudiPct);
+  el('saudiPctRange').value = String(Math.round(state.saudiPct));
+  saveState();
+  render();
+};
+
+el('netProfitInput').oninput = e => { state.netProfitSar = e.target.value; saveState(); render(); };
+el('zakatBaseInput').oninput = e => { state.zakatBaseSar = e.target.value; saveState(); render(); };
+
+for (const btn of document.querySelectorAll('[data-cal]')) {
+  btn.onclick = () => {
+    state.calendarMode = btn.dataset.cal;
+    saveState();
+    render();
+  };
+}
+
+el('periodStartInput').onchange = e => { state.periodStart = e.target.value || DEFAULT_STATE.periodStart; saveState(); render(); };
+el('periodEndInput').onchange = e => { state.periodEnd = e.target.value || DEFAULT_STATE.periodEnd; saveState(); render(); };
+el('builderEquityInput').oninput = e => { state.builderEquitySar = e.target.value; saveState(); };
+el('builderDebtInput').oninput = e => { state.builderDebtSar = e.target.value; saveState(); };
+el('builderFixedInput').oninput = e => { state.builderFixedSar = e.target.value; saveState(); };
+
+el('applyBaseBtn').onclick = () => {
+  const built = buildZakatBaseHalalas(state.builderEquitySar, state.builderDebtSar, state.builderFixedSar, state.netProfitSar);
+  state.zakatBaseSar = built.effectiveBaseHalalas % 100 === 0
+    ? String(built.effectiveBaseHalalas / 100)
+    : (built.effectiveBaseHalalas / 100).toFixed(2);
+  el('zakatBaseInput').value = state.zakatBaseSar;
+  el('builderFloorHint').hidden = !built.floorApplied;
+  saveState();
+  render();
+  showToast(messages[getLangCode()].baseApplied);
+};
+
+el('rhqExemptBtn').onclick = () => {
+  state.rhqExempt = !state.rhqExempt;
+  el('rhqExemptBtn').setAttribute('aria-pressed', String(state.rhqExempt));
+  saveState();
+  render();
+};
+
+for (const btn of document.querySelectorAll('[data-wht-dir]')) {
+  btn.onclick = () => {
+    state.whtDir = btn.dataset.whtDir;
+    saveState();
+    render();
+  };
+}
+
+el('whtAmountInput').oninput = e => { state.whtAmountSar = e.target.value; saveState(); render(); };
+for (const btn of document.querySelectorAll('[data-wht-preset]')) {
+  btn.onclick = () => {
+    state.whtAmountSar = btn.dataset.whtPreset;
+    el('whtAmountInput').value = state.whtAmountSar;
+    saveState();
+    render();
+  };
+}
+el('whtCategorySelect').onchange = e => { state.whtCategory = e.target.value; saveState(); render(); };
+el('whtPaymentDateInput').onchange = e => { state.whtPaymentDate = e.target.value || DEFAULT_STATE.whtPaymentDate; saveState(); render(); };
+el('whtTreatyToggleBtn').onclick = () => {
+  state.whtTreatyEnabled = !state.whtTreatyEnabled;
+  el('whtTreatyToggleBtn').setAttribute('aria-pressed', String(state.whtTreatyEnabled));
+  saveState();
+  render();
+};
+el('whtTreatyRateSelect').onchange = e => { state.whtTreatyRate = Number(e.target.value); saveState(); render(); };
+
+el('shareBtn').onclick = async () => {
+  const t = messages[getLangCode()];
+  const hash = encodeStateHash(state);
+  const baseUrl = /^https?:$/.test(location.protocol) ? location.origin + location.pathname + hash : '';
+  const summary = buildSummaryText();
+  const fullText = baseUrl ? `${summary}\n${baseUrl}` : summary;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share(baseUrl ? { title: t.appTitle, text: summary, url: baseUrl } : { title: t.appTitle, text: summary });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  await copyTextSafe(fullText, t.shareCopied);
+};
+
+el('copySummaryBtn').onclick = () => copyTextSafe(buildSummaryText(), messages[getLangCode()].copiedSummary);
+
+el('exportCsvBtn').onclick = () => {
+  const t = messages[getLangCode()];
+  let rows;
+  if (state.mode === 'wht') {
+    const r = calculateWht(state);
+    rows = [
+      ['Mode', 'Direction', 'Category', 'Rate %', 'Gross (SAR)', 'WHT (SAR)', 'Net (SAR)', 'ZATCA Due Date'],
+      ['WHT Art. 68', r.dir, r.category, r.ratePct, (r.grossHalalas / 100).toFixed(2), (r.whtHalalas / 100).toFixed(2), (r.netHalalas / 100).toFixed(2), r.deadlineIso]
+    ];
+  } else {
+    const r = calculateZakatCit(state);
+    rows = [
+      ['Mode', 'Saudi/GCC %', 'Foreign %', 'Days', 'Zakat Base (SAR)', 'Net Profit (SAR)', 'Zakat Due (SAR)', 'CIT Due (SAR)', 'Total Due (SAR)'],
+      ['Zakat vs CIT', r.saudiPct, r.foreignPct, r.days, (r.zakatBaseHalalas / 100).toFixed(2), (r.netProfitHalalas / 100).toFixed(2), (r.zakatDueHalalas / 100).toFixed(2), (r.citDueHalalas / 100).toFixed(2), (r.totalDueHalalas / 100).toFixed(2)]
+    ];
+  }
+  const csv = '\uFEFF' + rows.map(row => row.map(escapeCsvCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', `sa-zakat-cit-${state.mode}.csv`);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+el('printBtn').onclick = () => {
+  if (typeof window.print === 'function') window.print();
+};
+
+el('loadSampleBtn').onclick = () => {
+  const prev = { ...state };
+  Object.assign(state, DEFAULT_STATE);
+  syncInputsFromState();
+  saveState();
+  render();
+  showToast(messages[getLangCode()].sampleLoaded, 3200, () => {
+    Object.assign(state, prev);
+    syncInputsFromState();
+    saveState();
+    render();
+  });
+};
+
+el('resetBtn').onclick = () => {
+  const prev = { ...state };
+  state.netProfitSar = '0';
+  state.zakatBaseSar = '0';
+  state.whtAmountSar = '0';
+  state.rhqExempt = false;
+  state.whtTreatyEnabled = false;
+  syncInputsFromState();
+  saveState();
+  render();
+  showToast(messages[getLangCode()].resetDone, 3200, () => {
+    Object.assign(state, prev);
+    syncInputsFromState();
+    saveState();
+    render();
+  });
+};
+
+loadInitialState();
+syncInputsFromState();
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'sa-zakat-cit-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
