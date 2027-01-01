@@ -1,8 +1,7 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const STORAGE_LANG = 'sa-zakat-cit.language';
-const STORAGE_STATE = 'sa-zakat-cit.state';
+const STORAGE_LANG = STORAGE_KEYS.lang;
 
 const language = el('language');
 const dialog = document.querySelector('dialog');
@@ -60,23 +59,67 @@ el('version').textContent = RELEASE;
 language.add(new Option('', 'auto'));
 for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
 
+// Non-destructive v1 -> v2 storage migration with rollback mirror (calculator-kit R245).
+const stateStore = CalculatorKit.createRevisionSafeStorage({
+  appId: 'sa-zakat-cit',
+  legacyKey: STORAGE_KEYS.legacyState,
+  v2Key: STORAGE_KEYS.stateV2,
+  targetSchemaVersion: 2,
+  defaultState: { ...DEFAULT_STATE, schemaVersion: 2, saudiPct: String(DEFAULT_STATE.saudiPct) },
+  validateV2: isValidPersistedV2,
+  transformV1ToV2,
+  projectV2ToV1
+});
+
 const state = { ...DEFAULT_STATE };
+const drafts = new Map();
 let mobileTab = 'inputs';
+let loadedFromHash = false;
+let lastEval = null;
+
+const FIELD_DOM_MAP = Object.freeze({
+  saudiPct: 'saudiPctInput',
+  netProfitSar: 'netProfitInput',
+  zakatBaseSar: 'zakatBaseInput',
+  periodStart: 'periodStartInput',
+  periodEnd: 'periodEndInput',
+  builderEquitySar: 'builderEquityInput',
+  builderDebtSar: 'builderDebtInput',
+  builderFixedSar: 'builderFixedInput',
+  whtAmountSar: 'whtAmountInput',
+  whtPaymentDate: 'whtPaymentDateInput'
+});
+
+const ACTION_BTN_IDS = ['shareBtn', 'copySummaryBtn', 'exportCsvBtn', 'printBtn'];
 
 function loadInitialState() {
   const fromHash = decodeStateHash(location.hash);
   if (fromHash) {
+    loadedFromHash = true;
     Object.assign(state, DEFAULT_STATE, fromHash);
+    if (fromHash.saudiPct !== undefined) {
+      const check = evaluateState({ ...state, mode: 'zakatCit' }, { activeModeOnly: true });
+      if (!check.ok && check.errorField === 'saudiPct') {
+        drafts.set('saudiPct', String(fromHash.saudiPct));
+        state.saudiPct = DEFAULT_STATE.saudiPct;
+      }
+    }
     return;
   }
-  try {
-    const saved = localStorage.getItem(STORAGE_STATE);
-    if (saved) Object.assign(state, JSON.parse(saved));
-  } catch {}
+  const loaded = stateStore.load();
+  if (loaded && loaded.state) {
+    Object.assign(state, DEFAULT_STATE, loaded.state);
+    state.saudiPct = String(loaded.state.saudiPct ?? DEFAULT_STATE.saudiPct);
+  }
+  if (loaded?.needsRecovery) {
+    queueMicrotask(() => showToast(messages[getLangCode()].errStorageCorrupt, 3500));
+  }
 }
 
 function saveState() {
-  try { localStorage.setItem(STORAGE_STATE, JSON.stringify(state)); } catch {}
+  if (loadedFromHash) loadedFromHash = false;
+  if (!isValidPersistedV2(transformV1ToV2(state))) return;
+  stateStore.save(transformV1ToV2(state));
 }
 
 function getLangCode() {
@@ -91,6 +134,114 @@ function formatSar(halalas) {
   const intPart = sar.toLocaleString('en-US');
   const decPart = String(rem).padStart(2, '0');
   return `${neg ? '−' : ''}${intPart}.${decPart} SAR`;
+}
+
+function getMergedEvalInput() {
+  const merged = { ...state };
+  for (const [field, raw] of drafts.entries()) {
+    merged[field] = raw;
+  }
+  return merged;
+}
+
+function getFieldErrorText(t, field) {
+  switch (field) {
+    case 'saudiPct': return t.errSaudiPct;
+    case 'netProfitSar': return t.errSignedAmount;
+    case 'periodStart':
+    case 'periodEnd': return t.errDateRange;
+    case 'whtPaymentDate': return t.errDate;
+    default: return t.errAmount;
+  }
+}
+
+function clearFieldError(inputId) {
+  const input = el(inputId);
+  if (!input) return;
+  const errId = inputId + 'DraftError';
+  const existing = el(errId);
+  if (existing) existing.remove();
+  input.removeAttribute('aria-invalid');
+  input.removeAttribute('aria-errormessage');
+}
+
+function showFieldError(inputId, msg) {
+  const input = el(inputId);
+  if (!input) return;
+  const errId = inputId + 'DraftError';
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-errormessage', errId);
+  let node = el(errId);
+  if (!node) {
+    node = document.createElement('small');
+    node.id = errId;
+    node.className = 'field-error';
+    node.setAttribute('role', 'alert');
+    const anchor = input.closest('.split-control, .input-box') || input;
+    anchor.insertAdjacentElement('afterend', node);
+  }
+  node.textContent = msg;
+}
+
+function updateErrorAlerts(t, activeErrField, activeErrMode) {
+  for (const [field, domId] of Object.entries(FIELD_DOM_MAP)) {
+    const isBuilderField = field.startsWith('builder');
+    if (isBuilderField) {
+      if (drafts.has(field)) showFieldError(domId, getFieldErrorText(t, field));
+      else clearFieldError(domId);
+      continue;
+    }
+    const isWhtField = field.startsWith('wht');
+    const belongsToActive = activeErrMode ? isWhtField : !isWhtField;
+    if (belongsToActive && (drafts.has(field) || activeErrField === field)) {
+      showFieldError(domId, getFieldErrorText(t, field));
+    } else {
+      clearFieldError(domId);
+    }
+  }
+}
+
+function setActionsEnabled(enabled) {
+  for (const id of ACTION_BTN_IDS) {
+    const btn = el(id);
+    if (btn) btn.disabled = !enabled;
+  }
+}
+
+function retractSummaryOutputs(t, isWht) {
+  el('heroLabel').textContent = isWht ? t.heroWhtLabel : t.heroZakatCitLabel;
+  el('mSummaryLabel').textContent = isWht ? t.heroWhtLabel : t.heroZakatCitLabel;
+  el('heroOutput').textContent = '—';
+  el('mSummaryVal').textContent = '—';
+  el('mSummaryRate').textContent = '—';
+  el('heroSub').textContent = t.errInvalidState;
+  setBadgeText(isWht ? t.effectiveWhtPrefix : t.effectiveBurdenPrefix, '—');
+
+  if (!isWht) {
+    el('saudiPctLabel').textContent = '—';
+    el('foreignPctLabel').textContent = '—';
+    el('splitBarSaudi').style.width = '0%';
+    el('splitBarForeign').style.width = '0%';
+    el('bdSaudiBaseVal').textContent = '—';
+    el('bdZakatRateSub').textContent = '';
+    el('bdZakatDueVal').textContent = '—';
+    el('bdForeignProfitVal').textContent = '—';
+    el('bdCitRateSub').textContent = '';
+    el('bdCitDueVal').textContent = '—';
+    el('cmpSaudiVal').textContent = '—';
+    el('cmpMixVal').textContent = '—';
+    el('cmpForeignVal').textContent = '—';
+    el('cmpSaudiBar').style.width = '0%';
+    el('cmpMixBar').style.width = '0%';
+    el('cmpForeignBar').style.width = '0%';
+    for (const btn of document.querySelectorAll('[data-saudi-pct]')) btn.classList.remove('is-active');
+  } else {
+    el('whtDeadlineValue').textContent = '—';
+    el('bdWhtGrossVal').textContent = '—';
+    el('bdWhtDueVal').textContent = '—';
+    el('bdWhtNetVal').textContent = '—';
+    el('bdWhtDeadlineVal').textContent = '—';
+  }
 }
 
 function translate() {
@@ -119,18 +270,18 @@ function translate() {
 
 function syncInputsFromState() {
   el('saudiPctRange').value = String(Math.round(clampPct(state.saudiPct, 60)));
-  el('saudiPctInput').value = String(state.saudiPct);
-  el('netProfitInput').value = String(state.netProfitSar);
-  el('zakatBaseInput').value = String(state.zakatBaseSar);
-  el('periodStartInput').value = state.periodStart;
-  el('periodEndInput').value = state.periodEnd;
-  el('builderEquityInput').value = String(state.builderEquitySar);
-  el('builderDebtInput').value = String(state.builderDebtSar);
-  el('builderFixedInput').value = String(state.builderFixedSar);
+  el('saudiPctInput').value = drafts.has('saudiPct') ? drafts.get('saudiPct') : String(state.saudiPct);
+  el('netProfitInput').value = drafts.has('netProfitSar') ? drafts.get('netProfitSar') : String(state.netProfitSar);
+  el('zakatBaseInput').value = drafts.has('zakatBaseSar') ? drafts.get('zakatBaseSar') : String(state.zakatBaseSar);
+  el('periodStartInput').value = drafts.has('periodStart') ? drafts.get('periodStart') : state.periodStart;
+  el('periodEndInput').value = drafts.has('periodEnd') ? drafts.get('periodEnd') : state.periodEnd;
+  el('builderEquityInput').value = drafts.has('builderEquitySar') ? drafts.get('builderEquitySar') : String(state.builderEquitySar);
+  el('builderDebtInput').value = drafts.has('builderDebtSar') ? drafts.get('builderDebtSar') : String(state.builderDebtSar);
+  el('builderFixedInput').value = drafts.has('builderFixedSar') ? drafts.get('builderFixedSar') : String(state.builderFixedSar);
   el('rhqExemptBtn').setAttribute('aria-pressed', String(Boolean(state.rhqExempt)));
-  el('whtAmountInput').value = String(state.whtAmountSar);
+  el('whtAmountInput').value = drafts.has('whtAmountSar') ? drafts.get('whtAmountSar') : String(state.whtAmountSar);
   el('whtCategorySelect').value = state.whtCategory;
-  el('whtPaymentDateInput').value = state.whtPaymentDate;
+  el('whtPaymentDateInput').value = drafts.has('whtPaymentDate') ? drafts.get('whtPaymentDate') : state.whtPaymentDate;
   el('whtTreatyToggleBtn').setAttribute('aria-pressed', String(Boolean(state.whtTreatyEnabled)));
   el('whtTreatyRateSelect').value = String(state.whtTreatyRate);
 }
@@ -168,7 +319,30 @@ function render() {
   el('compareCard').hidden = isWht;
 
   if (!isWht) {
-    const res = calculateZakatCit(state);
+    for (const btn of document.querySelectorAll('[data-cal]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.cal === state.calendarMode));
+    }
+    el('customDatesRow').hidden = state.calendarMode !== 'custom';
+  }
+
+  const ev = evaluateState(getMergedEvalInput(), { activeModeOnly: true });
+  lastEval = ev;
+
+  if (!ev.ok) {
+    updateErrorAlerts(t, ev.errorField, isWht);
+    setActionsEnabled(false);
+    retractSummaryOutputs(t, isWht);
+    if (!isWht && ev.errorField && (ev.errorField === 'periodStart' || ev.errorField === 'periodEnd')) {
+      el('periodDaysMeta').textContent = '—';
+    }
+    return;
+  }
+
+  updateErrorAlerts(t, null, isWht);
+  setActionsEnabled(true);
+
+  if (!isWht) {
+    const res = ev.zakatCit;
     el('saudiPctLabel').textContent = `${res.saudiPct}%`;
     el('foreignPctLabel').textContent = `${res.foreignPct}%`;
     el('splitBarSaudi').style.width = `${res.saudiPct}%`;
@@ -177,10 +351,6 @@ function render() {
     for (const btn of document.querySelectorAll('[data-saudi-pct]')) {
       btn.classList.toggle('is-active', Number(btn.dataset.saudiPct) === res.saudiPct);
     }
-    for (const btn of document.querySelectorAll('[data-cal]')) {
-      btn.setAttribute('aria-pressed', String(btn.dataset.cal === res.calendarMode));
-    }
-    el('customDatesRow').hidden = res.calendarMode !== 'custom';
     el('periodDaysMeta').textContent = `${t.periodDaysPrefix} ${res.days} ${t.daysUnit}`;
 
     el('heroLabel').textContent = t.heroZakatCitLabel;
@@ -209,7 +379,7 @@ function render() {
     el('cmpMixBar').style.width = `${Math.round((res.totalDueHalalas / maxCmp) * 100)}%`;
     el('cmpForeignBar').style.width = `${Math.round((res.fullForeignCitHalalas / maxCmp) * 100)}%`;
   } else {
-    const res = calculateWht(state);
+    const res = ev.wht;
     const whtInputHalalas = parseSarToHalalas(state.whtAmountSar, -1, false);
     for (const btn of document.querySelectorAll('[data-wht-preset]')) {
       btn.classList.toggle('is-active', parseSarToHalalas(btn.dataset.whtPreset, -2, false) === whtInputHalalas);
@@ -238,17 +408,34 @@ function render() {
   }
 }
 
+function handleFieldEdit(field, rawValue) {
+  const candidate = { ...state, [field]: rawValue };
+  const check = evaluateState(candidate, { activeModeOnly: true });
+  if (!check.ok && check.errorField === field) {
+    drafts.set(field, rawValue);
+  } else {
+    drafts.delete(field);
+    state[field] = rawValue;
+    if (field === 'saudiPct') {
+      el('saudiPctRange').value = String(Math.round(clampPct(rawValue, 60)));
+    }
+    saveState();
+  }
+  render();
+}
+
 function buildSummaryText() {
+  if (!lastEval || !lastEval.ok) return '';
   const t = messages[getLangCode()];
   if (state.mode === 'wht') {
-    const r = calculateWht(state);
+    const r = lastEval.wht;
     return `${t.appTitle} (${t.modeWht})\n` +
       `${t.bdGrossLabel}: ${formatSar(r.grossHalalas)}\n` +
       `${t.bdWhtLabel} (${r.ratePct}%): ${formatSar(r.whtHalalas)}\n` +
       `${t.bdNetLabel}: ${formatSar(r.netHalalas)}\n` +
       `${t.bdDeadlineLabel}: ${r.deadlineIso}`;
   }
-  const r = calculateZakatCit(state);
+  const r = lastEval.zakatCit;
   return `${t.appTitle} (${r.saudiPct}% SA / ${r.foreignPct}% Foreign)\n` +
     `${t.bdZakatDueLabel} (${r.effectiveZakatRatePct.toFixed(3)}%): ${formatSar(r.zakatDueHalalas)}\n` +
     `${t.bdCitDueLabel} (${r.effectiveCitRatePct}%): ${formatSar(r.citDueHalalas)}\n` +
@@ -256,6 +443,7 @@ function buildSummaryText() {
 }
 
 async function copyTextSafe(text, okMsg) {
+  if (!text) return;
   const t = messages[getLangCode()];
   if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
     try {
@@ -304,7 +492,8 @@ el('mTabSummary').onclick = () => setMobileTab('summary');
 
 for (const btn of document.querySelectorAll('[data-saudi-pct]')) {
   btn.onclick = () => {
-    state.saudiPct = Number(btn.dataset.saudiPct);
+    drafts.delete('saudiPct');
+    state.saudiPct = btn.dataset.saudiPct;
     syncInputsFromState();
     saveState();
     render();
@@ -312,38 +501,70 @@ for (const btn of document.querySelectorAll('[data-saudi-pct]')) {
 }
 
 el('saudiPctRange').oninput = e => {
-  state.saudiPct = clampPct(e.target.value, 60);
-  el('saudiPctInput').value = String(state.saudiPct);
+  drafts.delete('saudiPct');
+  state.saudiPct = String(clampPct(e.target.value, 60));
+  el('saudiPctInput').value = state.saudiPct;
   saveState();
   render();
 };
 
-el('saudiPctInput').oninput = e => {
-  state.saudiPct = clampPct(e.target.value, state.saudiPct);
-  el('saudiPctRange').value = String(Math.round(state.saudiPct));
-  saveState();
-  render();
-};
-
-el('netProfitInput').oninput = e => { state.netProfitSar = e.target.value; saveState(); render(); };
-el('zakatBaseInput').oninput = e => { state.zakatBaseSar = e.target.value; saveState(); render(); };
+el('saudiPctInput').oninput = e => handleFieldEdit('saudiPct', e.target.value);
+el('netProfitInput').oninput = e => handleFieldEdit('netProfitSar', e.target.value);
+el('zakatBaseInput').oninput = e => handleFieldEdit('zakatBaseSar', e.target.value);
 
 for (const btn of document.querySelectorAll('[data-cal]')) {
   btn.onclick = () => {
     state.calendarMode = btn.dataset.cal;
+    if (state.calendarMode !== 'custom') {
+      drafts.delete('periodStart');
+      drafts.delete('periodEnd');
+    }
     saveState();
     render();
   };
 }
 
-el('periodStartInput').onchange = e => { state.periodStart = e.target.value || DEFAULT_STATE.periodStart; saveState(); render(); };
-el('periodEndInput').onchange = e => { state.periodEnd = e.target.value || DEFAULT_STATE.periodEnd; saveState(); render(); };
-el('builderEquityInput').oninput = e => { state.builderEquitySar = e.target.value; saveState(); };
-el('builderDebtInput').oninput = e => { state.builderDebtSar = e.target.value; saveState(); };
-el('builderFixedInput').oninput = e => { state.builderFixedSar = e.target.value; saveState(); };
+el('periodStartInput').onchange = e => handleFieldEdit('periodStart', e.target.value);
+el('periodEndInput').onchange = e => handleFieldEdit('periodEnd', e.target.value);
+
+for (const [field, domId] of [
+  ['builderEquitySar', 'builderEquityInput'],
+  ['builderDebtSar', 'builderDebtInput'],
+  ['builderFixedSar', 'builderFixedInput']
+]) {
+  el(domId).oninput = e => {
+    const raw = e.target.value;
+    const norm = normalizeNumberInput(raw);
+    const ok = norm === '' || CalculatorKit.parseStrictInputNumber(norm, {
+      digits: 2, decimal: '.', group: ',', allowGrouping: true, signed: false, min: 0n, max: BigInt(MAX_HALALAS)
+    }).status === 'ok';
+    if (!ok) {
+      drafts.set(field, raw);
+      showFieldError(domId, getFieldErrorText(messages[getLangCode()], field));
+    } else {
+      drafts.delete(field);
+      state[field] = raw;
+      clearFieldError(domId);
+      saveState();
+    }
+  };
+}
 
 el('applyBaseBtn').onclick = () => {
-  const built = buildZakatBaseHalalas(state.builderEquitySar, state.builderDebtSar, state.builderFixedSar, state.netProfitSar);
+  const eqRaw = drafts.has('builderEquitySar') ? drafts.get('builderEquitySar') : state.builderEquitySar;
+  const dbRaw = drafts.has('builderDebtSar') ? drafts.get('builderDebtSar') : state.builderDebtSar;
+  const fxRaw = drafts.has('builderFixedSar') ? drafts.get('builderFixedSar') : state.builderFixedSar;
+  const npRaw = drafts.has('netProfitSar') ? drafts.get('netProfitSar') : state.netProfitSar;
+  const built = buildZakatBaseHalalas(eqRaw, dbRaw, fxRaw, npRaw);
+  if (!built.ok) {
+    const errDomId = FIELD_DOM_MAP[built.errorField];
+    if (errDomId) showFieldError(errDomId, getFieldErrorText(messages[getLangCode()], built.errorField));
+    return;
+  }
+  drafts.delete('zakatBaseSar');
+  drafts.delete('builderEquitySar');
+  drafts.delete('builderDebtSar');
+  drafts.delete('builderFixedSar');
   state.zakatBaseSar = built.effectiveBaseHalalas % 100 === 0
     ? String(built.effectiveBaseHalalas / 100)
     : (built.effectiveBaseHalalas / 100).toFixed(2);
@@ -369,9 +590,10 @@ for (const btn of document.querySelectorAll('[data-wht-dir]')) {
   };
 }
 
-el('whtAmountInput').oninput = e => { state.whtAmountSar = e.target.value; saveState(); render(); };
+el('whtAmountInput').oninput = e => handleFieldEdit('whtAmountSar', e.target.value);
 for (const btn of document.querySelectorAll('[data-wht-preset]')) {
   btn.onclick = () => {
+    drafts.delete('whtAmountSar');
     state.whtAmountSar = btn.dataset.whtPreset;
     el('whtAmountInput').value = state.whtAmountSar;
     saveState();
@@ -379,7 +601,7 @@ for (const btn of document.querySelectorAll('[data-wht-preset]')) {
   };
 }
 el('whtCategorySelect').onchange = e => { state.whtCategory = e.target.value; saveState(); render(); };
-el('whtPaymentDateInput').onchange = e => { state.whtPaymentDate = e.target.value || DEFAULT_STATE.whtPaymentDate; saveState(); render(); };
+el('whtPaymentDateInput').onchange = e => handleFieldEdit('whtPaymentDate', e.target.value);
 el('whtTreatyToggleBtn').onclick = () => {
   state.whtTreatyEnabled = !state.whtTreatyEnabled;
   el('whtTreatyToggleBtn').setAttribute('aria-pressed', String(state.whtTreatyEnabled));
@@ -389,6 +611,7 @@ el('whtTreatyToggleBtn').onclick = () => {
 el('whtTreatyRateSelect').onchange = e => { state.whtTreatyRate = Number(e.target.value); saveState(); render(); };
 
 el('shareBtn').onclick = async () => {
+  if (!lastEval || !lastEval.ok) return;
   const t = messages[getLangCode()];
   const hash = encodeStateHash(state);
   const baseUrl = /^https?:$/.test(location.protocol) ? location.origin + location.pathname + hash : '';
@@ -405,19 +628,22 @@ el('shareBtn').onclick = async () => {
   await copyTextSafe(fullText, t.shareCopied);
 };
 
-el('copySummaryBtn').onclick = () => copyTextSafe(buildSummaryText(), messages[getLangCode()].copiedSummary);
+el('copySummaryBtn').onclick = () => {
+  if (!lastEval || !lastEval.ok) return;
+  copyTextSafe(buildSummaryText(), messages[getLangCode()].copiedSummary);
+};
 
 el('exportCsvBtn').onclick = () => {
-  const t = messages[getLangCode()];
+  if (!lastEval || !lastEval.ok) return;
   let rows;
   if (state.mode === 'wht') {
-    const r = calculateWht(state);
+    const r = lastEval.wht;
     rows = [
       ['Mode', 'Direction', 'Category', 'Rate %', 'Gross (SAR)', 'WHT (SAR)', 'Net (SAR)', 'ZATCA Due Date'],
       ['WHT Art. 68', r.dir, r.category, r.ratePct, (r.grossHalalas / 100).toFixed(2), (r.whtHalalas / 100).toFixed(2), (r.netHalalas / 100).toFixed(2), r.deadlineIso]
     ];
   } else {
-    const r = calculateZakatCit(state);
+    const r = lastEval.zakatCit;
     rows = [
       ['Mode', 'Saudi/GCC %', 'Foreign %', 'Days', 'Zakat Base (SAR)', 'Net Profit (SAR)', 'Zakat Due (SAR)', 'CIT Due (SAR)', 'Total Due (SAR)'],
       ['Zakat vs CIT', r.saudiPct, r.foreignPct, r.days, (r.zakatBaseHalalas / 100).toFixed(2), (r.netProfitHalalas / 100).toFixed(2), (r.zakatDueHalalas / 100).toFixed(2), (r.citDueHalalas / 100).toFixed(2), (r.totalDueHalalas / 100).toFixed(2)]
@@ -436,16 +662,21 @@ el('exportCsvBtn').onclick = () => {
 };
 
 el('printBtn').onclick = () => {
+  if (!lastEval || !lastEval.ok) return;
   if (typeof window.print === 'function') window.print();
 };
 
 el('loadSampleBtn').onclick = () => {
   const prev = { ...state };
-  Object.assign(state, DEFAULT_STATE);
+  const prevDrafts = new Map(drafts);
+  drafts.clear();
+  Object.assign(state, DEFAULT_STATE, { saudiPct: String(DEFAULT_STATE.saudiPct) });
   syncInputsFromState();
   saveState();
   render();
   showToast(messages[getLangCode()].sampleLoaded, 3200, () => {
+    drafts.clear();
+    for (const [k, v] of prevDrafts.entries()) drafts.set(k, v);
     Object.assign(state, prev);
     syncInputsFromState();
     saveState();
@@ -455,6 +686,8 @@ el('loadSampleBtn').onclick = () => {
 
 el('resetBtn').onclick = () => {
   const prev = { ...state };
+  const prevDrafts = new Map(drafts);
+  drafts.clear();
   state.netProfitSar = '0';
   state.zakatBaseSar = '0';
   state.whtAmountSar = '0';
@@ -464,6 +697,8 @@ el('resetBtn').onclick = () => {
   saveState();
   render();
   showToast(messages[getLangCode()].resetDone, 3200, () => {
+    drafts.clear();
+    for (const [k, v] of prevDrafts.entries()) drafts.set(k, v);
     Object.assign(state, prev);
     syncInputsFromState();
     saveState();
@@ -485,6 +720,6 @@ translate();
     try {
       if (navigator.share) { await navigator.share({ title, url: u }); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+    await copyTextSafe(u, messages[getLangCode()].shareCopied);
   });
 })();

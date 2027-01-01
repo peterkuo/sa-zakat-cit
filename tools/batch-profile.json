@@ -1,0 +1,64 @@
+{
+  "version": "2.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "SA-ZATCA-AMOUNT-001: Non-negative SAR amount up to 10B with 2 halala decimals and comma grouping",
+      "regional": true
+    },
+    "saudiPctField": {
+      "kind": "field",
+      "basis": "SA-ZAKAT-CIT-P1-001: Ownership % must strictly stay within 0.0..100.0 (110% must retract, never clamp)",
+      "regional": true
+    },
+    "zakatBaseField": {
+      "kind": "field",
+      "basis": "SA-ZATCA-FIELD-BASE-001: Invalid zakatBaseSar retracts totalDueHalalas cleanly",
+      "regional": true
+    },
+    "netProfitField": {
+      "kind": "field",
+      "basis": "SA-ZATCA-FIELD-PROFIT-001: Signed net profit allows loss (CIT=0) and rejects malformed text",
+      "regional": true
+    },
+    "saudiPctMaxBoundary": {
+      "kind": "boundary",
+      "basis": "SA-ZAKAT-CIT-P1-001-MAX: 99.9 and 100.0 valid; 100.1 retracts",
+      "regional": true
+    },
+    "saudiPctMinBoundary": {
+      "kind": "boundary",
+      "basis": "SA-ZAKAT-CIT-P1-001-MIN: -0.1 retracts; 0.0 and 0.1 valid",
+      "regional": true
+    },
+    "netProfitZeroBoundary": {
+      "kind": "boundary",
+      "basis": "SA-CIT-LOSS-FLOOR: Profit <= 0 gives 0 CIT; 0.01 at 40% rounds to 0 halalas; test 1.00 gives 8 halalas",
+      "regional": true
+    },
+    "ownershipMixCompare": {
+      "kind": "comparison",
+      "basis": "SA-COMPARE-OWNERSHIP-001: Compares 100% Saudi/GCC, current mix, and 100% Foreign on same base and profit",
+      "regional": true
+    }
+  }
+}

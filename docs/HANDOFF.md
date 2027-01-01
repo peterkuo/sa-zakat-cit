@@ -54,3 +54,21 @@
 - **正式網址**：https://peterkuo.github.io/sa-zakat-cit/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs sa-zakat-cit --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v003 `calculator-kit` 同位取代紀錄（2027-01-01）
+
+- **版本進版與遠端整合**：先以無衝突 merge（`c57b900`）完整併入 `origin/main` 已發布之 `v002`（`3f54308`「？」彈窗 `#helpShareApp`、`0bb35d3` `history/v001.html` 封存索引），再依 `CALCULATOR-KIT-MIGRATION.md` 12 步 SOP 升級為 **`v003`** 並以 `calculator-kit` 單引擎（`calc-kit.js` + `calc-descriptor.js` + 精簡適配層 `calc.js`）同位取代。
+- **零功能閹割與缺陷根治**：
+  - 完整保留雙模式（`Zakat 2.5% vs CIT 20%`／`Art. 68 WHT 5%/15%/20%`）、混合股權滑桿與 5 預設、伊曆 354d／西曆 365d／自訂 `Date.UTC` 起訖日（`1..730` 天）、收折 Zakat Base Builder（含淨利下限）、RHQ 0% CIT、100% 股權對比條、雙向 WHT＋租稅協定、`[ar, en]` 雙語 RTL、`#fragment` 分享網址隔離、CSV 防注入、A4 列印與 Undo Toast。
+  - **根治 `SA-ZAKAT-CIT-P1-001`**：`saudiPct` 於 `descriptor.json` 嚴格限定 `0.0..100.0`（`decimal` scale 1），輸入 `110`／負數／空白／字母／超小數即撤回全部結果為 `—`、停用 `#shareBtn/#copySummaryBtn/#exportCsvBtn/#printBtn`、顯示雙語 `role="alert"` 行內提示且不汙染 `localStorage`；切換至 WHT 分頁不受影響，點擊預設／拖動滑桿／重設立即恢復。
+  - **R099 修復**：將 `origin/main` `3f54308` 中 `#helpShareApp` 回退的禁用 `window.prompt()` 改接既有 `copyTextSafe()` + Toast，通過 `stability-lint --strict`。
+  - **AR RTL BiDi 修正**：補齊 `lawReviewWarn` 內 `\u20662025–2026\u2069` 與 `\u20662027-01-01\u2069` 隔離，消除阿拉伯文黃條日期反序。
+  - **負半角差修正（`corrected`）**：`foreignProfitHalalas` 在負數 `.5` 哈拉拉半途平手時（如 `-450221453.5`），由舊版 JS `Math.round`（朝 `+∞` 偏置）修正為 `calculator-kit` 對稱 `HALF_UP`（`-450221454`）；因虧損 `CIT = 0` 且互補加總嚴格守恆，對應納稅額零影響。
+- **儲存鍵無損遷移與雙向回退**：`CalculatorKit.createRevisionSafeStorage` 自動將既有 `sa-zakat-cit.state` 無損遷移至 `sa-zakat-cit.state.v2` 並維持鏡像寫回，實測「v1→v2 升級→修改→退回 v1 編輯→重升 v2」零遺失。
+- **三方對拍與硬防線**：
+  - 獨立引擎對拍 `1,213` 組（含 `LAW-SPEC` 全 5 筆手算＋14 筆獨立 Oracle）：`1,211` 全同、`2` 筆負半角差修正、`0` 退步、`0` 守恆失敗、`13` 筆異常撤回全過、雙向回退演練通過。
+  - 最終 `calc.js` 適配層對拍 `1,050` 組：`1,050 / 1,050` 應納稅額全同（`1` 筆負半角差修正、`0` 失敗）。
+  - `check-law-spec.mjs sa-zakat-cit --require-r0-verified`：`R0-VERIFIED`（2 官方來源、5 筆手算）。
+  - `node --test tools/verify.mjs`：`21 / 21` 通過。
+  - `verify-calc-app.mjs sa-zakat-cit --require-law-spec --smoke`：`oracleCount: 14`、`r230Checks: 8`、`stability-lint --strict` `0 error / 0 warn`、`stability-smoke` `8/8 gates`。
+  - **雙端 Chrome CDP 實機截圖複核**（含 `#lawReviewBanner` 顯示態、無效 `110` 態、WHT 態、`file://offline.html`）：桌機 `1280×800` `shRatio=1.000`、`topbar=44px`；手機 `390×844` EN `Inputs` `1.036`／`Summary` `1.218`／AR RTL `1.068`、`topbar=51px`、零水平溢位、0 console/pageerror；評審團 2.1 自評 **95 / 100（0 P0 / 0 P1）**。

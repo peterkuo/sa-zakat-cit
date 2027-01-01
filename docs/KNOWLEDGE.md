@@ -34,6 +34,8 @@
 ### 踩坑與解法
 - `2026-12-28`｜分享連結 `#fragment` 還原會混入接收端本機布林偏好｜`encodeStateHash` 省略 `false` 布林旗標，若接收端本機曾開啟 `rhqExempt` 或 `whtTreatyEnabled`，直接 `Object.assign(state, fromHash)` 會殘留舊 `true`｜解法：`decodeStateHash` 明確補齊 `rhqExempt`/`whtTreatyEnabled` 為 `false`，且 `loadInitialState` 偵測到有效 hash 時以 `DEFAULT_STATE` 為底不與 `localStorage` 混併。`[promote:global]`
 - `2026-12-28`｜阿拉伯文 RTL 下 `5/15/20%` 與 `60 / 40` 視覺反序｜在 RTL 上下文未隔離的百分比會讓 `%` 跳到左側｜解法：阿拉伯文標籤中數字／百分比組合使用 Unicode LRI/PDI（`\u2066...\u2069`）或 `<bdi dir="ltr">` 隔離。
+- `2027-01-01`｜同位取代 `calculator-kit` 保留雙引擎一致性與 `SA-ZAKAT-CIT-P1-001`｜舊版 `clampPct` 靜默把持股 `110%` 夾為 `100%` 且 JS `Math.round` 對負數 `.5` 朝 `+∞` 進位；另 `origin/main` 併入之 `#helpShareApp` 回退用了禁用 `window.prompt()`｜解法：改以 `tools/calculator-kit/descriptor.json` 單一 BigInt DAG 引擎（`calc-kit.js` + `calc-descriptor.js`）驅動精簡適配層 `calc.js`，嚴格拒絕越界輸入並以 `copyTextSafe()` 取代 `window.prompt()`；保留 `sa-zakat-cit.state` ↔ `.state.v2` 雙向無損回退鏡像。`[promote:global]`
+- `2027-01-01`｜`LAW_META.reviewDue` 判定差異｜`R130` 規定系統日 `≥ reviewDue` 顯示黃條，`calculator-kit/runtime/calendar.mjs` 的 `checkLawReviewDue` 採嚴格 `>`｜解法：`calc.js` 之 `isLawReviewDue()` 保留 `nowMs >= due.ms` 契約，並以 `audit.mjs submit` 回報共規母版。
 
 ### 🚫 故意不做／已否決方案
 - `2026-12-28`｜暫不內建 ZATCA XML/XSD 申報檔匯出｜定位為高頻試算與股權對比工具，改提供 BOM+防注入 CSV 與 A4 工作底稿列印，維持單檔零依賴輕量化。

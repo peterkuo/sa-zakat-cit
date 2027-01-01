@@ -121,13 +121,20 @@ const messages = {
     "regionNotice": "Strictly applicable to Saudi Arabia (ZATCA) tax & Zakat regulations (2025–2026). All figures are computed locally in integer halalas for estimation reference only and do not constitute formal tax, accounting, or legal advice.",
     "printTitle": "Saudi Arabia (SA) · ZATCA Tax & Zakat Working Paper",
     "printAuthority": "Reference: ZATCA Implementing Regulations (2025–2026) · 100% Local Estimate",
+    "errSaudiPct": "Enter ownership % between 0 and 100 (max 1 decimal).",
+    "errAmount": "Enter a valid non-negative SAR amount (max 2 decimals).",
+    "errSignedAmount": "Enter a valid SAR amount (max 2 decimals).",
+    "errDateRange": "Select valid UTC dates with end ≥ start (max 730 days).",
+    "errDate": "Enter a valid calendar date (YYYY-MM-DD).",
+    "errInvalidState": "Fix highlighted input(s) to update results and export.",
+    "errStorageCorrupt": "Saved browser data could not be read; showing defaults without overwriting it.",
     "shareApp": "Share this app"
   },
   "ar": {
     "name": "العربية",
     "appTitle": "الزكاة وضريبة الدخل والاستقطاع",
     "regionTag": "السعودية · هيئة الزكاة",
-    "lawReviewWarn": "تُعرض نسب السنة الضريبية 2025–2026 (موعد المراجعة 2027-01-01). يُرجى التحقق من أحدث أنظمة هيئة الزكاة والضريبة والجمارك.",
+    "lawReviewWarn": "تُعرض نسب السنة الضريبية \u20662025–2026\u2069 (موعد المراجعة \u20662027-01-01\u2069). يُرجى التحقق من أحدث أنظمة هيئة الزكاة والضريبة والجمارك.",
     "pastTitle": "سجل الإصدارات",
     "pastCurrent": "الإصدار الحالي",
     "pastHint": "افتح إصدارًا ثابتًا في تبويب جديد بإعدادات منفصلة، أو نزّل ملف HTML الخاص به. يبقى تطبيقك الحالي دون تغيير.",
@@ -243,6 +250,13 @@ const messages = {
     "regionNotice": "مخصص لأنظمة الزكاة وضريبة الدخل والاستقطاع في المملكة العربية السعودية (هيئة الزكاة والضريبة والجمارك 2025–2026). تُجرى الحسابات محليًا بالهللات الصحيحة للاستدلال فقط ولا تُغني عن المستشار الضريبي المرخص.",
     "printTitle": "المملكة العربية السعودية (SA) · ورقة عمل الزكاة وضريبة الدخل والاستقطاع",
     "printAuthority": "المرجع: لوائح هيئة الزكاة والضريبة والجمارك (2025–2026) · تقدير محلي",
+    "errSaudiPct": "أدخل نسبة ملكية بين \u20660\u2069 و\u2066100\u2069 (بحد أقصى منزلة عشرية واحدة).",
+    "errAmount": "أدخل مبلغًا صحيحًا غير سالب بالريال (بحد أقصى منزلتان عشريتان).",
+    "errSignedAmount": "أدخل مبلغًا صحيحًا بالريال (بحد أقصى منزلتان عشريتان).",
+    "errDateRange": "اختر تواريخ \u2066UTC\u2069 صالحة بحيث لا يسبق الانتهاء البداية (بحد أقصى \u2066730\u2069 يومًا).",
+    "errDate": "أدخل تاريخًا ميلاديًا صالحًا (\u2066YYYY-MM-DD\u2069).",
+    "errInvalidState": "صحّح الحقول المميزة لتحديث النتائج والتصدير.",
+    "errStorageCorrupt": "تعذرت قراءة البيانات المحفوظة؛ تُعرض القيم الافتراضية دون الكتابة فوقها.",
     "shareApp": "شارك هذا التطبيق"
   }
 };

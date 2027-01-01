@@ -1,0 +1,656 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "sa-zakat-cit",
+  "cases": [
+    {
+      "id": "SA-LAW-01-SAUDI100-HIJRI",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "saudiPct": "100",
+        "zakatBaseSar": "1000000",
+        "netProfitSar": "1000000",
+        "calendarMode": "hijri",
+        "rhqExempt": false
+      },
+      "expected": {
+        "fiscalDays": "354",
+        "zakatRateMilliPct": "2500",
+        "zakatDueHalalas": "2500000",
+        "citDueHalalas": "0",
+        "totalDueHalalas": "2500000"
+      },
+      "derivation": [
+        "LAW-SPEC Case 1: 100% Saudi/GCC share of SAR 1,000,000 Zakat base (100,000,000 halalas)",
+        "Hijri 354d rate = 2.5% exact -> 100,000,000 * 25 / 1,000 = 2,500,000 halalas (SAR 25,000.00); CIT = 0"
+      ]
+    },
+    {
+      "id": "SA-LAW-02-FOREIGN100-CIT20",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "saudiPct": "0",
+        "zakatBaseSar": "1000000",
+        "netProfitSar": "1000000",
+        "calendarMode": "hijri",
+        "rhqExempt": false
+      },
+      "expected": {
+        "zakatDueHalalas": "0",
+        "citDueHalalas": "20000000",
+        "totalDueHalalas": "20000000",
+        "effectiveBurdenBps": "2000"
+      },
+      "derivation": [
+        "LAW-SPEC Case 2: 100% Foreign share of SAR 1,000,000 adjusted net profit",
+        "CIT 20% = 100,000,000 * 20 / 100 = 20,000,000 halalas (SAR 200,000.00); Zakat = 0"
+      ]
+    },
+    {
+      "id": "SA-LAW-03-JV-50-50-HIJRI",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "saudiPct": "50",
+        "zakatBaseSar": "1000000",
+        "netProfitSar": "1000000",
+        "calendarMode": "hijri",
+        "rhqExempt": false
+      },
+      "expected": {
+        "zakatDueHalalas": "1250000",
+        "citDueHalalas": "10000000",
+        "totalDueHalalas": "11250000",
+        "effectiveBurdenBps": "1125"
+      },
+      "derivation": [
+        "LAW-SPEC Case 3: 50% Saudi/GCC -> SAR 500,000 * 2.5% = SAR 12,500.00 (1,250,000 halalas)",
+        "50% Foreign -> SAR 500,000 * 20% = SAR 100,000.00 (10,000,000 halalas)",
+        "Combined total = SAR 112,500.00 (11,250,000 halalas); effective = 11.25% (1125 bps)"
+      ]
+    },
+    {
+      "id": "SA-LAW-04-SAUDI100-GREGORIAN-365D",
+      "kind": "rounding-edge",
+      "origin": "official-example",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "saudiPct": "100",
+        "zakatBaseSar": "1000000",
+        "netProfitSar": "1000000",
+        "calendarMode": "gregorian",
+        "rhqExempt": false
+      },
+      "expected": {
+        "fiscalDays": "365",
+        "zakatRateMilliPct": "2578",
+        "zakatDueHalalas": "2577684",
+        "citDueHalalas": "0",
+        "totalDueHalalas": "2577684"
+      },
+      "derivation": [
+        "LAW-SPEC Case 4: Gregorian 365-day year -> 2.5% * 365 / 354",
+        "100,000,000 * 25 * 365 / 354,000 = 2,577,683.6158... -> HALF_UP = 2,577,684 halalas (SAR 25,776.84)"
+      ]
+    },
+    {
+      "id": "SA-LAW-05-FOREIGN100-LOSS",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "saudiPct": "0",
+        "zakatBaseSar": "1000000",
+        "netProfitSar": "-200000",
+        "calendarMode": "hijri",
+        "rhqExempt": false
+      },
+      "expected": {
+        "zakatDueHalalas": "0",
+        "citDueHalalas": "0",
+        "totalDueHalalas": "0",
+        "effectiveBurdenBps": "0"
+      },
+      "derivation": [
+        "LAW-SPEC Case 5: Tax loss SAR -200,000 -> CIT taxable profit floored at 0 -> CIT = SAR 0.00"
+      ]
+    },
+    {
+      "id": "SA-MIX-60-40-DEFAULT",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2",
+        "sa-zakat-cit/tools/verify.mjs"
+      ],
+      "input": {
+        "saudiPct": "60",
+        "zakatBaseSar": "2500000",
+        "netProfitSar": "1200000",
+        "calendarMode": "hijri",
+        "rhqExempt": false
+      },
+      "expected": {
+        "saudiZakatBaseHalalas": "150000000",
+        "foreignZakatBaseHalalas": "100000000",
+        "saudiProfitHalalas": "72000000",
+        "foreignProfitHalalas": "48000000",
+        "zakatDueHalalas": "3750000",
+        "citDueHalalas": "9600000",
+        "totalDueHalalas": "13350000",
+        "effectiveBurdenBps": "1113",
+        "fullSaudiZakatHalalas": "6250000",
+        "fullForeignCitHalalas": "24000000"
+      },
+      "derivation": [
+        "60% SA base = 1,500,000 -> 2.5% = 37,500.00 (3,750,000 halalas)",
+        "40% Foreign profit = 480,000 -> 20% = 96,000.00 (9,600,000 halalas)",
+        "Total = 133,500.00 (13,350,000); burden = 133,500 / 1,200,000 = 11.125% -> HALF_UP = 11.13% (1113 bps)"
+      ]
+    },
+    {
+      "id": "SA-CUSTOM-LEAP-366D",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "saudiPct": "100",
+        "zakatBaseSar": "1000000",
+        "netProfitSar": "1000000",
+        "calendarMode": "custom",
+        "periodStart": "2024-01-01",
+        "periodEnd": "2024-12-31"
+      },
+      "expected": {
+        "fiscalDays": "366",
+        "zakatDueHalalas": "2584746",
+        "totalDueHalalas": "2584746"
+      },
+      "derivation": [
+        "2024 leap year inclusive UTC days = 366",
+        "100,000,000 * 25 * 366 / 354,000 = 2,584,745.7627... -> HALF_UP = 2,584,746 halalas (SAR 25,847.46)"
+      ]
+    },
+    {
+      "id": "SA-RHQ-EXEMPT-0-CIT",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "saudiPct": "0",
+        "zakatBaseSar": "1000000",
+        "netProfitSar": "500000",
+        "rhqExempt": true
+      },
+      "expected": {
+        "effectiveCitRatePct": "0",
+        "citDueHalalas": "0",
+        "totalDueHalalas": "0",
+        "fullForeignCitHalalas": "0"
+      },
+      "derivation": [
+        "RHQ 0% CIT incentive sets effective CIT rate to 0% -> SAR 0.00 CIT"
+      ]
+    },
+    {
+      "id": "SA-BASE-BUILDER-FLOOR",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S1"
+      ],
+      "input": {
+        "builderEquitySar": "500000",
+        "builderDebtSar": "100000",
+        "builderFixedSar": "400000",
+        "netProfitSar": "800000"
+      },
+      "expected": {
+        "builderRawBaseHalalas": "20000000",
+        "builderFloorHalalas": "80000000",
+        "builderFloorApplied": true,
+        "builderEffectiveBaseHalalas": "80000000"
+      },
+      "derivation": [
+        "Raw base = 500,000 + 100,000 - 400,000 = 200,000 SAR (20,000,000 halalas)",
+        "Net profit floor = 800,000 SAR > 200,000 SAR -> floorApplied = true, effectiveBase = 80,000,000 halalas"
+      ]
+    },
+    {
+      "id": "SA-FRACTIONAL-SPLIT-CONSERVATION",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S1",
+        "S2"
+      ],
+      "input": {
+        "saudiPct": "33.3",
+        "zakatBaseSar": "100.01",
+        "netProfitSar": "100.01",
+        "calendarMode": "hijri"
+      },
+      "expected": {
+        "saudiZakatBaseHalalas": "3330",
+        "foreignZakatBaseHalalas": "6671",
+        "foreignProfitHalalas": "6671",
+        "saudiProfitHalalas": "3330",
+        "zakatDueHalalas": "83",
+        "citDueHalalas": "1334",
+        "totalDueHalalas": "1417"
+      },
+      "derivation": [
+        "Complementary BPS: saudiBps=3330, foreignBps=6670 on 10,001 halalas",
+        "saudiZakatBase = HALF_UP(10001*3330/10000) = 3330; foreign = 10001-3330 = 6671 (exact sum)",
+        "foreignProfit = HALF_UP(10001*6670/10000) = 6671; saudi = 10001-6671 = 3330 (exact sum)",
+        "zakat = HALF_UP(3330*25/1000) = 83; cit = HALF_UP(6671*20/100) = 1334; total = 1417"
+      ]
+    },
+    {
+      "id": "SA-WHT-15-ROYALTIES-GROSS",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "mode": "wht",
+        "whtDir": "gross",
+        "whtCategory": "royalties",
+        "whtAmountSar": "100000",
+        "whtTreatyEnabled": false
+      },
+      "expected": {
+        "whtStatutoryRatePct": "15",
+        "whtRatePct": "15",
+        "whtGrossHalalas": "10000000",
+        "whtDueHalalas": "1500000",
+        "whtNetHalalas": "8500000"
+      },
+      "derivation": [
+        "Art. 68 royalties rate = 15%; gross SAR 100,000 -> WHT SAR 15,000.00, net SAR 85,000.00"
+      ]
+    },
+    {
+      "id": "SA-WHT-20-MGMT-GROSS-UP",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "mode": "wht",
+        "whtDir": "net",
+        "whtCategory": "management",
+        "whtAmountSar": "80000",
+        "whtTreatyEnabled": false
+      },
+      "expected": {
+        "whtRatePct": "20",
+        "whtGrossHalalas": "10000000",
+        "whtDueHalalas": "2000000",
+        "whtNetHalalas": "8000000"
+      },
+      "derivation": [
+        "Art. 68 management fees = 20%; net target SAR 80,000 / 0.80 = gross SAR 100,000, WHT SAR 20,000"
+      ]
+    },
+    {
+      "id": "SA-WHT-TREATY-7PCT-GROSS",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "mode": "wht",
+        "whtDir": "gross",
+        "whtCategory": "royalties",
+        "whtAmountSar": "100000",
+        "whtTreatyEnabled": true,
+        "whtTreatyRate": "7"
+      },
+      "expected": {
+        "whtStatutoryRatePct": "15",
+        "whtRatePct": "7",
+        "whtGrossHalalas": "10000000",
+        "whtDueHalalas": "700000",
+        "whtNetHalalas": "9300000"
+      },
+      "derivation": [
+        "Treaty override 7% replaces statutory 15% -> WHT SAR 7,000.00, net SAR 93,000.00"
+      ]
+    },
+    {
+      "id": "SA-WHT-5-CONSULTING-GROSSUP-HALFUP",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "sa-zatca-2024-2026",
+      "sourceRefs": [
+        "S2"
+      ],
+      "input": {
+        "mode": "wht",
+        "whtDir": "net",
+        "whtCategory": "consulting",
+        "whtAmountSar": "100000",
+        "whtTreatyEnabled": false
+      },
+      "expected": {
+        "whtRatePct": "5",
+        "whtGrossHalalas": "10526316",
+        "whtDueHalalas": "526316",
+        "whtNetHalalas": "10000000"
+      },
+      "derivation": [
+        "Net 10,000,000 halalas * 100 / 95 = 10,526,315.789... -> HALF_UP = 10,526,316; WHT = 526,316"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "SA-ZATCA-AMOUNT-001: Non-negative SAR amount up to 10B with 2 halala decimals and comma grouping",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "min": "0",
+      "max": "1000000000000",
+      "grouped": [
+        "1,200,000.00",
+        120000000
+      ],
+      "extra": [
+        [
+          "2500000",
+          250000000
+        ],
+        [
+          "10000000000",
+          1000000000000
+        ],
+        [
+          "10000000000.01",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "12,00",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "saudiPctField": {
+        "basis": "SA-ZAKAT-CIT-P1-001: Ownership % must strictly stay within 0.0..100.0 (110% must retract, never clamp)",
+        "field": "saudiPct",
+        "outputId": "totalDueHalalas",
+        "valid": [
+          "60",
+          13350000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "100.1",
+            null
+          ],
+          [
+            "110",
+            null
+          ],
+          [
+            "12.34",
+            null
+          ],
+          [
+            "abc",
+            null
+          ],
+          [
+            "0",
+            24000000
+          ],
+          [
+            "100",
+            6250000
+          ],
+          [
+            "60",
+            13350000
+          ]
+        ]
+      },
+      "zakatBaseField": {
+        "basis": "SA-ZATCA-FIELD-BASE-001: Invalid zakatBaseSar retracts totalDueHalalas cleanly",
+        "field": "zakatBaseSar",
+        "outputId": "zakatDueHalalas",
+        "valid": [
+          "2500000",
+          3750000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-100",
+            null
+          ],
+          [
+            "1,00",
+            null
+          ],
+          [
+            "100.123",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "1,000,000",
+            1500000
+          ],
+          [
+            "2500000",
+            3750000
+          ]
+        ]
+      },
+      "netProfitField": {
+        "basis": "SA-ZATCA-FIELD-PROFIT-001: Signed net profit allows loss (CIT=0) and rejects malformed text",
+        "field": "netProfitSar",
+        "outputId": "citDueHalalas",
+        "valid": [
+          "1200000",
+          9600000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "abc",
+            null
+          ],
+          [
+            "-200000",
+            0
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "1,200,000.00",
+            9600000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "saudiPctMaxBoundary": {
+        "basis": "SA-ZAKAT-CIT-P1-001-MAX: 99.9 and 100.0 valid; 100.1 retracts",
+        "field": "saudiPct",
+        "outputId": "saudiPctTenths",
+        "before": [
+          "99.9",
+          999
+        ],
+        "at": [
+          "100.0",
+          1000
+        ],
+        "after": [
+          "100.1",
+          null
+        ]
+      },
+      "saudiPctMinBoundary": {
+        "basis": "SA-ZAKAT-CIT-P1-001-MIN: -0.1 retracts; 0.0 and 0.1 valid",
+        "field": "saudiPct",
+        "outputId": "saudiPctTenths",
+        "before": [
+          "-0.1",
+          null
+        ],
+        "at": [
+          "0.0",
+          0
+        ],
+        "after": [
+          "0.1",
+          1
+        ]
+      },
+      "netProfitZeroBoundary": {
+        "basis": "SA-CIT-LOSS-FLOOR: Profit <= 0 gives 0 CIT; 0.01 at 40% rounds to 0 halalas; test 1.00 gives 8 halalas",
+        "field": "netProfitSar",
+        "outputId": "citDueHalalas",
+        "before": [
+          "-0.01",
+          0
+        ],
+        "at": [
+          "0",
+          0
+        ],
+        "after": [
+          "1.00",
+          8
+        ]
+      }
+    },
+    "comparisons": {
+      "ownershipMixCompare": {
+        "basis": "SA-COMPARE-OWNERSHIP-001: Compares 100% Saudi/GCC, current mix, and 100% Foreign on same base and profit",
+        "field": "saudiPct",
+        "outputId": "ownershipCompare",
+        "quotes": [
+          {
+            "input": {
+              "saudiPct": "100",
+              "zakatBaseSar": "2500000",
+              "netProfitSar": "1200000",
+              "rhqExempt": false
+            },
+            "totals": [
+              6250000,
+              6250000,
+              24000000
+            ]
+          },
+          {
+            "input": {
+              "saudiPct": "60",
+              "zakatBaseSar": "2500000",
+              "netProfitSar": "1200000",
+              "rhqExempt": false
+            },
+            "totals": [
+              6250000,
+              13350000,
+              24000000
+            ]
+          },
+          {
+            "input": {
+              "saudiPct": "0",
+              "zakatBaseSar": "10000000",
+              "netProfitSar": "500000",
+              "rhqExempt": false
+            },
+            "totals": [
+              25000000,
+              10000000,
+              10000000
+            ]
+          },
+          {
+            "input": {
+              "saudiPct": "0",
+              "zakatBaseSar": "2500000",
+              "netProfitSar": "1200000",
+              "rhqExempt": true
+            },
+            "totals": [
+              6250000,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

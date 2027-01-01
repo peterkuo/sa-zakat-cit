@@ -416,6 +416,82 @@ test('archive index is complete, newest first, with isolated, fixed, licensed co
   assert.deepEqual(readdirSync('history').sort(),files.sort());
 });
 
+test('calculator-kit single-engine parity, SA-ZAKAT-CIT-P1-001 guard, Arabic numerals, and v1<->v2 rollback', () => {
+  // SA-ZAKAT-CIT-P1-001: ownership % outside [0, 100] must retract instead of clamping to 100%
+  for (const badPct of ['110', '100.1', '-0.1', 'abc', '', '50.25']) {
+    const r = calc.calculateZakatCit({ saudiPct: badPct });
+    assert.equal(r.ok, false, `Expected rejection for saudiPct=${JSON.stringify(badPct)}`);
+    assert.equal(r.errorField, 'saudiPct');
+  }
+  assert.equal(calc.calculateZakatCit({ saudiPct: '100.0' }).zakatDueHalalas, 6_250_000);
+  assert.equal(calc.calculateZakatCit({ saudiPct: '0' }).citDueHalalas, 24_000_000);
+
+  // LAW-SPEC 2026 spot check 4 (Gregorian 365d exact 2.5% * 365/354)
+  assert.equal(calc.calculateZakatCit({
+    saudiPct: '100', zakatBaseSar: '1000000', netProfitSar: '1000000', calendarMode: 'gregorian'
+  }).zakatDueHalalas, 2_577_684);
+
+  // Invalid custom dates & >730d period & invalid WHT calendar dates retract strictly
+  assert.equal(calc.calculateZakatCit({ calendarMode: 'custom', periodStart: '2026-05-01', periodEnd: '2026-04-01' }).ok, false);
+  assert.equal(calc.calculateZakatCit({ calendarMode: 'custom', periodStart: '2024-01-01', periodEnd: '2025-12-31' }).ok, false);
+  assert.equal(calc.calculateZakatCit({ calendarMode: 'custom', periodStart: '2026-02-30', periodEnd: '2026-03-31' }).ok, false);
+  assert.equal(calc.calculateWht({ whtPaymentDate: '2026-02-30' }).ok, false);
+  assert.equal(calc.whtDeadlineUtc('2026-02-30', true), null);
+
+  // Unambiguous Arabic-Indic digits & separators normalize cleanly while malformed strings still fail
+  assert.equal(calc.parseSarToHalalas('١٬٢٠٠٬٠٠٠٫٥٠', -1, false), 120_000_050);
+  assert.equal(calc.parseSarToHalalas('12,00', -1, false), -1);
+  assert.equal(calc.parseSarToHalalas('100.123', -1, false), -1);
+
+  // Symmetric HALF_UP split conservation even on negative half-halala ties
+  const negTie = calc.calculateZakatCit({ saudiPct: '50', zakatBaseSar: '0', netProfitSar: '-9004429.07' });
+  assert.equal(negTie.foreignProfitHalalas + negTie.saudiProfitHalalas, negTie.netProfitHalalas);
+  assert.equal(negTie.foreignProfitHalalas, -450_221_454);
+  assert.equal(negTie.citDueHalalas, 0);
+
+  // Non-destructive v1 <-> v2 bidirectional rollback drill using compiled CalculatorKit
+  const CK = createRequire(import.meta.url)('../calc-kit.js');
+  const map = new Map([[calc.STORAGE_KEYS.legacyState, JSON.stringify({ ...calc.DEFAULT_STATE, saudiPct: 75, netProfitSar: '2000000' })]]);
+  const adapter = {
+    get: k => map.has(k) ? map.get(k) : null,
+    set: (k, v) => { map.set(k, String(v)); return true; },
+    remove: k => { map.delete(k); return true; }
+  };
+  const store = CK.createRevisionSafeStorage({
+    appId: 'sa-zakat-cit',
+    legacyKey: calc.STORAGE_KEYS.legacyState,
+    v2Key: calc.STORAGE_KEYS.stateV2,
+    targetSchemaVersion: 2,
+    defaultState: { ...calc.DEFAULT_STATE, schemaVersion: 2, saudiPct: String(calc.DEFAULT_STATE.saudiPct) },
+    validateV2: calc.isValidPersistedV2,
+    transformV1ToV2: calc.transformV1ToV2,
+    projectV2ToV1: calc.projectV2ToV1,
+    adapter
+  });
+  const m1 = store.load();
+  assert.equal(m1.status, 'migrated-v1-to-v2');
+  assert.equal(m1.state.saudiPct, '75');
+  const s1 = store.save({ ...m1.state, saudiPct: '50', rhqExempt: true });
+  assert.equal(s1.saved, true);
+  assert.equal(s1.mirrorSaved, true);
+  // Simulate rollback to v1 & edit on v1, then re-upgrade to v2
+  const v1Mirrored = JSON.parse(map.get(calc.STORAGE_KEYS.legacyState));
+  assert.equal(v1Mirrored.saudiPct, 50);
+  assert.equal(v1Mirrored.rhqExempt, true);
+  map.set(calc.STORAGE_KEYS.legacyState, JSON.stringify({ ...v1Mirrored, zakatBaseSar: '3333000' }));
+  map.delete(calc.STORAGE_KEYS.stateV2);
+  const m2 = store.load();
+  assert.equal(m2.status, 'migrated-v1-to-v2');
+  assert.equal(m2.state.zakatBaseSar, '3333000');
+  assert.equal(m2.state.saudiPct, '50');
+  assert.equal(m2.state.rhqExempt, true);
+
+  // Confirm offline.html includes calc-kit & calc-descriptor and sw.js precaches them
+  const offline = read('offline.html');
+  assert.ok(offline.includes('CalculatorKit') && offline.includes('CalculatorDescriptor'));
+  assert.ok(read('sw.js').includes("'./calc-kit.js'") && read('sw.js').includes("'./calc-descriptor.js'"));
+});
+
 test('archive builder refuses networked, unlicensed or unsupported storage copies', () => {
   const html = read('offline.html'), license = read('LICENSE');
   const version = html.match(/const RELEASE = '(v\d+)';/)[1];
